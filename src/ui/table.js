@@ -6,6 +6,7 @@
 
 import { simulateThrow, restingOrientation, qMatrix, qRotate, qSlerp, FACE_ROT, FACE_NORMAL } from './physics.js';
 import { cupSVG } from './cups.js';
+import { DICE } from './colors.js';
 import { playThud, playLift } from './sound.js';
 
 const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
@@ -36,7 +37,7 @@ export class DiceTable {
    * onHit(strength): a die hit something. onFlick(power): the table was flicked upward.
    * onLid(): the cup over the dice was tapped. onPeek(peeking): pressing and holding the cup.
    */
-  constructor(el, { maxDice = 5, onHit = () => {}, onFlick = null, onLid = () => {}, onPeek = () => {} } = {}) {
+  constructor(el, { maxDice = 5, diceColor = 'white', cupColor = 'red', onHit = () => {}, onFlick = null, onLid = () => {}, onPeek = () => {} } = {}) {
     this.el = el;
     this.maxDice = maxDice;
     this.onHit = onHit;
@@ -53,13 +54,14 @@ export class DiceTable {
         <div class="dice-layer"></div>
         <div class="probe"></div>
       </div></div>
-      <div class="shaker" aria-hidden="true">${cupSVG('up')}</div>
-      <button class="lid" type="button" aria-label="Lift the cup. Press and hold to peek." tabindex="-1">${cupSVG('down')}<span class="lid-shadow"></span></button>`;
+      <div class="shaker" aria-hidden="true"></div>
+      <button class="lid" type="button" aria-label="Lift the cup. Press and hold to peek." tabindex="-1"></button>`;
     this.floor = el.querySelector('.floor');
     this.layer = el.querySelector('.dice-layer');
     this.probe = el.querySelector('.probe');
     this.shaker = el.querySelector('.shaker');
     this.lid = el.querySelector('.lid');
+    this.setColors({ dice: diceColor, cup: cupColor });
 
     // The cup over the dice: tap to lift it, press and hold to peek underneath.
     let holdTimer = null; let peeking = false; let downAt = 0;
@@ -113,6 +115,21 @@ export class DiceTable {
   }
 
   destroy() { this.resizeObserver.disconnect(); cancelAnimationFrame(this.anim); }
+
+  // Dice and cup colors (Menu). Dice colors are CSS variables the 3D dice read.
+  setColors({ dice = this.diceColor, cup = this.cupColor } = {}) {
+    const d = DICE[dice] ?? DICE.white;
+    this.el.style.setProperty('--die-body', d.body);
+    this.el.style.setProperty('--die-pip', d.pip);
+    this.el.style.setProperty('--die-edge', d.edge);
+    this.el.dataset.pips = d.pip === '#ffffff' ? 'light' : 'dark';
+    this.diceColor = dice;
+    if (cup !== this.cupColor) {
+      this.cupColor = cup;
+      this.shaker.innerHTML = cupSVG('up', cup);
+      this.lid.innerHTML = cupSVG('down', cup);
+    }
+  }
 
   setMaxDice(n) { if (n !== this.maxDice) { this.maxDice = n; this.layout(); } }
 

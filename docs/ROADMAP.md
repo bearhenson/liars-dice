@@ -8,8 +8,14 @@
 - Works offline and can be added to the home screen
 - Online at https://bearhenson.github.io/liars-dice/ (GitHub Pages, like Pass & Roll)
 
+## ✅ Version 1.1: Colors (done)
+- Pick your dice color and cup color in the Menu: red, blue, green, orange, black, white or purple
+- Pips are black or white, whichever reads best on that color (checked by a test)
+- Up to 10 dice (Max dice in the Menu; 5 is still the default)
+
 ## 🥤 Cups
-- [ ] **Customizable cups**: pick your cup's color and style (blue party cup, leather dice cup, clear plastic, team colors…). Cup colors already live in one place, `CUPS` in `src/ui/cups.js`, so a new cup is mostly a new color set plus a picker in the Menu.
+- [x] Customizable cup colors (7 colors, in the Menu)
+- [ ] More cup styles: leather dice cup, clear plastic, team colors… Cup colors live in `CUPS` in `src/ui/cups.js`, so a new color is one new entry there.
 - [ ] Decorate your cup: your initials, a sticker or an emoji
 - [ ] Shake the phone to rattle the cup (like Pass & Roll's Shake to roll)
 
@@ -18,7 +24,7 @@
 - [ ] Bid helper: show the current bid ("three twos") and what the next bid could be
 - [ ] Wild ones option (1s count as any number), a common house rule
 - [ ] Odds helper: how likely a bid is, given your own dice
-- [ ] Different dice colors
+- [x] Different dice colors (7 colors, in the Menu)
 
 ## 🌐 Together
 - [x] Put it online with GitHub Pages so anyone with the link can play

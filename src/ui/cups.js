@@ -1,21 +1,54 @@
 // The party cup, drawn as SVG so it stays crisp at any size and needs no image files.
 // Two views: 'up' (mouth up, for shaking the dice) and 'down' (upside down, covering them).
 //
-// Cup styles live in CUPS so new ones can be added later (see docs/ROADMAP.md:
-// customizable cups). Each style only needs its colors.
+// Cup colors live in CUPS: pick one in the Menu. A new color is just a new entry here.
+
+// Each color only needs its shading (left to right across the cup), the rolled lip,
+// the closed base seen from above, and the ridges.
+const dark = { ridge: 'rgba(0, 0, 0, .35)', ridgeLight: 'rgba(255, 255, 255, .3)' };
+const WHITE_INSIDE = ['#ffffff', '#ece6e6', '#c9c0c0']; // the inside, seen when the cup is upright
 
 export const CUPS = {
   red: {
-    name: 'Red party cup',
-    shade: ['#7c0a10', '#c8161e', '#ef3a40', '#d21d25', '#8e0c13'], // left to right across the cup
-    lip: '#e3262d',
-    lipLight: '#ff6a6e',
-    inside: ['#ffffff', '#ece6e6', '#c9c0c0'], // the white inside, seen when the cup is upright
-    base: '#a5121a',
-    ridge: 'rgba(80, 0, 4, .45)',
-    ridgeLight: 'rgba(255, 170, 170, .35)',
+    name: 'Red', swatch: '#d21d25',
+    shade: ['#7c0a10', '#c8161e', '#ef3a40', '#d21d25', '#8e0c13'],
+    lip: '#e3262d', lipLight: '#ff6a6e', base: '#a5121a',
+    ridge: 'rgba(80, 0, 4, .45)', ridgeLight: 'rgba(255, 170, 170, .35)',
+  },
+  blue: {
+    name: 'Blue', swatch: '#1f52d6',
+    shade: ['#0b2a7a', '#1c4fd0', '#4a7cff', '#2257db', '#0e2f86'],
+    lip: '#2a5ee0', lipLight: '#8fb0ff', base: '#173fa8', ...dark,
+  },
+  green: {
+    name: 'Green', swatch: '#169a4c',
+    shade: ['#0b5a2b', '#16924a', '#3cc472', '#1b9b50', '#0d602f'],
+    lip: '#1fa556', lipLight: '#8ee6b0', base: '#127a3c', ...dark,
+  },
+  orange: {
+    name: 'Orange', swatch: '#f07a10',
+    shade: ['#8a3a00', '#e06a00', '#ff9a3d', '#e87400', '#943f00'],
+    lip: '#f07a10', lipLight: '#ffc48a', base: '#c25a00', ...dark,
+  },
+  black: {
+    name: 'Black', swatch: '#26262c',
+    shade: ['#0a0a0d', '#25252b', '#4c4c55', '#2a2a30', '#0c0c10'],
+    lip: '#36363e', lipLight: '#80808c', base: '#1b1b20',
+    ridge: 'rgba(0, 0, 0, .6)', ridgeLight: 'rgba(255, 255, 255, .16)',
+  },
+  white: {
+    name: 'White', swatch: '#f4f1ea',
+    shade: ['#a9a59e', '#e4e0d9', '#ffffff', '#eae6df', '#b2aea7'],
+    lip: '#d8d3ca', lipLight: '#ffffff', base: '#d6d2ca',
+    ridge: 'rgba(0, 0, 0, .16)', ridgeLight: 'rgba(255, 255, 255, .8)',
+  },
+  purple: {
+    name: 'Purple', swatch: '#7426bd',
+    shade: ['#3d0b66', '#6c1fb0', '#9a55e6', '#7426bd', '#430d70'],
+    lip: '#7d33c8', lipLight: '#c9a0ff', base: '#5a1a96', ...dark,
   },
 };
+for (const c of Object.values(CUPS)) c.inside ??= WHITE_INSIDE;
 
 let uid = 0;
 

@@ -6,6 +6,8 @@ import {
   canAdd, canRemove, isOut, MIN_MAX_DICE, MAX_MAX_DICE, DEFAULT_DICE,
 } from '../engine/game.js';
 import { DiceTable } from './table.js';
+import { DICE, COLOR_ORDER } from './colors.js';
+import { CUPS, cupSVG } from './cups.js';
 import { playHit, playTap, playLose, setMuted } from './sound.js';
 
 const SAVE_KEY = 'liarsdice.game.v1';
@@ -18,7 +20,12 @@ const layer = document.getElementById('layer');
 const load = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 const save = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch { /* ignore */ } };
 
-const settings = { muted: false, calm: false, autoCover: false, maxDice: DEFAULT_DICE, ...load(SETTINGS_KEY) };
+const settings = { muted: false, calm: false, autoCover: false, maxDice: DEFAULT_DICE, diceColor: 'white', cupColor: 'red', ...load(SETTINGS_KEY) };
+if (!DICE[settings.diceColor]) settings.diceColor = 'white';
+if (!CUPS[settings.cupColor]) settings.cupColor = 'red';
+// The little dice above the table use the dice color too.
+const applyColors = () => document.documentElement.style.setProperty('--die-body', DICE[settings.diceColor].body);
+applyColors();
 setMuted(settings.muted);
 const applyMotion = () => document.documentElement.classList.toggle('calm', !!settings.calm);
 applyMotion();
@@ -106,6 +113,8 @@ function render() {
     app.innerHTML = skeleton();
     table = new DiceTable(document.getElementById('table'), {
       maxDice: game.maxDice,
+      diceColor: settings.diceColor,
+      cupColor: settings.cupColor,
       onHit: (s) => { playHit(s); if (s > 0.5) buzz(8); },
       onFlick: (power) => act('roll', power),
       onLid: () => act('cup'),
@@ -139,6 +148,22 @@ function renderMenu() {
           <button data-action="maxminus" aria-label="Lower max dice" ${locked || game.maxDice <= MIN_MAX_DICE ? 'disabled' : ''}>−</button>
           <output>${game.maxDice}</output>
           <button data-action="maxplus" aria-label="Raise max dice" ${locked || game.maxDice >= MAX_MAX_DICE ? 'disabled' : ''}>+</button>
+        </span>
+      </div>
+      <div class="row-btn colors">
+        <span>🎲 Dice color</span>
+        <span class="swatches" role="radiogroup" aria-label="Dice color">${COLOR_ORDER.map((c) => `
+          <button role="radio" aria-checked="${settings.diceColor === c}" aria-label="${DICE[c].name} dice" data-action="dicecolor" data-v="${c}">
+            <span class="swatch-die" style="--b:${DICE[c].body};--p:${DICE[c].pip}">${[1, 0, 1, 0, 1, 0, 1, 0, 1].map((on) => `<i${on ? '' : ' class="off"'}></i>`).join('')}</span>
+          </button>`).join('')}
+        </span>
+      </div>
+      <div class="row-btn colors">
+        <span>🥤 Cup color</span>
+        <span class="swatches" role="radiogroup" aria-label="Cup color">${COLOR_ORDER.map((c) => `
+          <button role="radio" aria-checked="${settings.cupColor === c}" aria-label="${CUPS[c].name} cup" data-action="cupcolor" data-v="${c}">
+            <span class="swatch-cup">${cupSVG('up', c)}</span>
+          </button>`).join('')}
         </span>
       </div>
       <button class="row-btn" data-action="autocover" role="switch" aria-checked="${!!settings.autoCover}">
@@ -223,6 +248,14 @@ const actions = {
   closemenu: () => { ui.menu = false; ui.confirmNew = false; renderMenu(); },
   maxplus: () => changeMax(1),
   maxminus: () => changeMax(-1),
+  dicecolor: (el) => {
+    settings.diceColor = el.dataset.v; saveSettings(); applyColors();
+    table.setColors({ dice: settings.diceColor }); playTap(); update(); renderMenu();
+  },
+  cupcolor: (el) => {
+    settings.cupColor = el.dataset.v; saveSettings();
+    table.setColors({ cup: settings.cupColor }); playTap(); renderMenu();
+  },
   autocover: () => { settings.autoCover = !settings.autoCover; saveSettings(); playTap(); renderMenu(); },
   mute: () => { settings.muted = !settings.muted; setMuted(settings.muted); saveSettings(); playTap(); renderMenu(); },
   calm: () => { settings.calm = !settings.calm; saveSettings(); applyMotion(); playTap(); renderMenu(); },
@@ -257,7 +290,7 @@ function act(name, arg) { return actions[name]?.(arg); }
 document.addEventListener('click', (e) => {
   const el = e.target.closest('[data-action]');
   if (!el || !(app.contains(el) || layer.contains(el)) || el.disabled) return;
-  act(el.dataset.action);
+  act(el.dataset.action, el);
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && ui.menu) act('closemenu'); });
 
