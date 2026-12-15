@@ -2,7 +2,9 @@
 
 Our family's Liar's Dice. Everyone plays on their own phone: roll your dice, hide them under your red party cup, and bluff. It has the same dice, sounds and game-night look as **Pass & Roll**, and it works offline once it's been opened.
 
-**▶ Play it:** not online yet. See [Run it on your computer](#run-it-on-your-computer). (Plan: GitHub Pages, like Pass & Roll.)
+**▶ Play it: https://bearhenson.github.io/liars-dice/**
+
+On iPhone or iPad, open the link in Safari, tap **Share**, then **Add to Home Screen**. It then works offline. On a computer, Chrome and Edge offer **Install app**.
 
 ---
 
@@ -26,6 +28,9 @@ npm start      # then open http://localhost:8000
 npm test       # check the dice rules and the dice physics
 ```
 Nothing to install beyond Node.js and Python 3.
+
+## Updating the live game
+Changes pushed to `main` on GitHub go live at the link above within a minute or two. Bump `CACHE` in `sw.js` with every change so phones pick up the update.
 
 ## Where things are
 - What's next: [`docs/ROADMAP.md`](docs/ROADMAP.md)

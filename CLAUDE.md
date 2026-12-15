@@ -3,6 +3,8 @@
 ## What this is
 A web Liar's Dice for the Henson family. Each player uses their own phone as their dice and cup: roll, cover with a red party cup, peek, and put a die in when you lose a challenge. Bidding happens out loud. It borrows its look, dice physics and sounds from the family's Pass & Roll game (a separate project; copy from it, don't change it).
 
+It's live at https://bearhenson.github.io/liars-dice/, served by GitHub Pages from the `main` branch of the public repo bearhenson/liars-dice. Anything pushed to `main` goes live, so test first.
+
 Family members of different skill levels build this with Claude Code, and many are not programmers. Explain changes in plain language and say how to try them. When a request is ambiguous about **game rules**, ask.
 
 ## Hard constraints (same as Pass & Roll)
@@ -24,3 +26,9 @@ Family members of different skill levels build this with Claude Code, and many a
 - `src/engine/game.js`: your dice: count, max, start, roll, cover, lose a challenge, restore a save
 - `tests/`: engine and physics tests
 - `sw.js`, `manifest.webmanifest`, `icons/`: offline support and the home screen app
+
+## Workflow
+1. Start from an up-to-date `main` and create a branch named for the change.
+2. Make the change, update README.md if a feature changed, bump `CACHE` in `sw.js`, and run `npm test`.
+3. For UI changes, run `npm start`, open http://localhost:8000 and check a phone-width window.
+4. Commit with a clear message and open a pull request; merging to `main` publishes it.

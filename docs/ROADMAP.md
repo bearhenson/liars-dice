@@ -6,6 +6,7 @@
 - Pick how many dice before the game starts (1 up to the Max dice setting); only lose dice after it starts
 - Max dice setting (1 to 10, default 5) in the Menu
 - Works offline and can be added to the home screen
+- Online at https://bearhenson.github.io/liars-dice/ (GitHub Pages, like Pass & Roll)
 
 ## 🥤 Cups
 - [ ] **Customizable cups**: pick your cup's color and style (blue party cup, leather dice cup, clear plastic, team colors…). Cup colors already live in one place, `CUPS` in `src/ui/cups.js`, so a new cup is mostly a new color set plus a picker in the Menu.
@@ -20,5 +21,5 @@
 - [ ] Different dice colors
 
 ## 🌐 Together
-- [ ] Put it online with GitHub Pages so anyone with the link can play (ask Scott first)
+- [x] Put it online with GitHub Pages so anyone with the link can play
 - [ ] Play together online: everyone's phone joins one table, bids are shared, and all the cups lift at once on a challenge
