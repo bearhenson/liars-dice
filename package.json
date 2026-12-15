@@ -1,0 +1,11 @@
+{
+  "name": "liars-dice",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Liar's Dice on your phone: roll your dice, hide them under a red cup, and bluff.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "start": "python3 -m http.server 8000"
+  }
+}

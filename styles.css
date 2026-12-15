@@ -1,0 +1,311 @@
+/* Liar's Dice: the same game-night look as Pass & Roll.
+   A deep evening backdrop, a felt dice table with a wooden rim, warm paper cards,
+   chunky friendly buttons, and a red party cup to hide your dice. */
+
+:root {
+  --night-1: #2b2457;
+  --night-2: #17163a;
+  --night-3: #0f0f29;
+  --paper: #fffaf0;
+  --paper-2: #f6efdf;
+  --ink: #26223f;
+  --muted: #7a748f;
+  --line: #ebe3d0;
+  --sun: #ffc83d;
+  --sun-deep: #e3a514;
+  --sun-ink: #3d2a00;
+  --coral: #ff6b5b;
+  --felt-1: #2a9474;
+  --felt-2: #17664f;
+  --wood-1: #d79a5c;
+  --wood-2: #9b5f2c;
+  --ivory: #fbf7ee;
+  --cup: #d21d25;
+  --cup-deep: #8e0c13;
+
+  --r-lg: 24px;
+  --spring: cubic-bezier(.34, 1.56, .64, 1);
+
+  font-family: ui-rounded, "SF Pro Rounded", "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+/* The night-sky background is painted once on a fixed layer behind everything. */
+html { background: #17142e; }
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(120% 60% at 50% -10%, #463b8a 0%, transparent 60%),
+    radial-gradient(80% 50% at 100% 100%, #4f1f2a 0%, transparent 60%),
+    linear-gradient(var(--night-1), var(--night-2) 55%, var(--night-3));
+}
+body {
+  min-height: 100dvh;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+main { max-width: 560px; margin: 0 auto; padding: 12px 16px 28px; }
+button { font: inherit; color: inherit; cursor: pointer; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+button:focus-visible, [tabindex]:focus-visible, summary:focus-visible { outline: 3px solid var(--sun); outline-offset: 3px; }
+h1, h2, p { margin: 0; }
+
+/* ------------------------------------------------------------ buttons */
+.cta {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  width: 100%; min-height: 58px; padding: 14px 20px;
+  border: 0; border-radius: 18px;
+  background: linear-gradient(#ffd75e, var(--sun));
+  color: var(--sun-ink); font-size: 1.2rem; font-weight: 800; letter-spacing: .2px;
+  box-shadow: 0 5px 0 var(--sun-deep), 0 10px 24px rgba(255, 200, 61, .28);
+  transition: transform .12s, box-shadow .12s, filter .2s;
+}
+.cta:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 1px 0 var(--sun-deep), 0 4px 10px rgba(255, 200, 61, .2); }
+.cta:disabled { filter: grayscale(.6) brightness(.85); opacity: .55; box-shadow: 0 5px 0 #8c7a4a; cursor: default; }
+.cta.cup-btn { background: linear-gradient(#ff4d53, var(--cup)); color: #fff; box-shadow: 0 5px 0 var(--cup-deep), 0 10px 24px rgba(210, 29, 37, .3); }
+.cta.cup-btn:active:not(:disabled) { box-shadow: 0 1px 0 var(--cup-deep); }
+.cta.cup-btn.lifted { background: #fff; color: var(--cup-deep); box-shadow: 0 5px 0 rgba(0,0,0,.25), 0 10px 24px rgba(0,0,0,.2); }
+.ghost {
+  width: 100%; min-height: 52px; margin-top: 12px; border-radius: 16px;
+  border: 2px solid rgba(255,255,255,.28); background: rgba(255,255,255,.06); color: #fff; font-weight: 700; font-size: 1.05rem;
+}
+.ghost:disabled { opacity: .4; cursor: default; }
+.text-btn { display: block; margin: 10px auto 0; min-height: 44px; padding: 8px 16px; background: none; border: 0; color: var(--muted); font-weight: 700; }
+.danger {
+  width: 100%; min-height: 52px; margin-top: 12px; border-radius: 16px;
+  border: 2px solid var(--coral); background: #fff; color: #d23a2b; font-weight: 800; font-size: 1.05rem;
+}
+.round-btn {
+  flex: 0 0 auto; width: 48px; height: 48px; border-radius: 50%; border: 0;
+  background: rgba(255,255,255,.12); color: #fff; font-size: 1.35rem; font-weight: 800;
+  display: inline-flex; align-items: center; justify-content: center; gap: 3px;
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  transition: transform .15s var(--spring), background .2s;
+}
+.round-btn:active { transform: scale(.9); }
+.round-btn span { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+
+/* ------------------------------------------------------------ top bar */
+.top { display: flex; align-items: center; gap: 12px; margin: 2px 0 6px; color: #fff; }
+.wordmark { flex: 1; font-size: clamp(1.8rem, 8vw, 2.3rem); font-weight: 900; letter-spacing: -.5px; line-height: 1; text-shadow: 0 3px 0 rgba(0,0,0,.25); }
+.wordmark em {
+  font-style: normal; display: inline-grid; place-items: center; vertical-align: .08em;
+  width: .9em; height: .9em; border-radius: .2em; font-size: .7em;
+  background: var(--cup); color: #fff; transform: rotate(-10deg);
+  box-shadow: 0 .08em 0 var(--cup-deep); text-shadow: none;
+}
+
+/* Your dice: one little die for each you have, and an empty outline for each you've lost. */
+.my-dice { display: flex; align-items: center; justify-content: center; gap: 10px; color: #d9d3f5; font-weight: 700; font-size: 1.05rem; min-height: 32px; }
+.my-dice b { color: #fff; font-size: 1.2rem; }
+.pips { display: inline-flex; gap: 5px; }
+.mini {
+  width: 18px; height: 18px; border-radius: 5px; background: var(--ivory);
+  box-shadow: inset 0 -2px 0 rgba(0,0,0,.12), 0 1px 3px rgba(0,0,0,.3);
+  transition: transform .3s var(--spring), opacity .3s;
+}
+.mini.gone { background: transparent; box-shadow: inset 0 0 0 2px rgba(255,255,255,.25); }
+
+/* ------------------------------------------------------------ the dice table */
+.table-wrap { position: relative; margin: 0 -6px; }
+.dice-table { position: relative; width: 100%; user-select: none; -webkit-user-select: none; }
+.dice-table.flickable { touch-action: none; } /* swipes on the table throw the dice instead of scrolling */
+.dice-table .stage { position: absolute; left: 0; right: 0; top: var(--top); bottom: 0; perspective: 1100px; perspective-origin: 50% -20%; pointer-events: none; }
+.dice-table .floor {
+  position: absolute; left: 0; right: 0; top: 4px; height: var(--tray-h);
+  transform-style: preserve-3d; transform-origin: 50% 100%; transform: rotateX(24deg);
+}
+.dice-table .dice-layer { position: absolute; inset: 0; transform-style: preserve-3d; }
+.dice-table .probe { position: absolute; left: 0; top: 0; width: 1px; height: 1px; visibility: hidden; }
+.dice-table .felt {
+  position: absolute; inset: 0;
+  border-radius: 22px;
+  background:
+    radial-gradient(120% 90% at 50% 20%, var(--felt-1), var(--felt-2) 75%),
+    var(--felt-2);
+  box-shadow:
+    inset 0 0 0 7px var(--wood-2),
+    inset 0 0 0 9px #6e3f18,
+    inset 0 10px 24px rgba(0,0,0,.45),
+    inset 0 -4px 14px rgba(0,0,0,.25),
+    0 14px 30px rgba(0,0,0,.35);
+}
+.dice-table .felt::before { /* wooden rim highlight */
+  content: ""; position: absolute; inset: 0; border-radius: inherit;
+  box-shadow: inset 0 0 0 4px var(--wood-1); opacity: .9; pointer-events: none;
+}
+.dice-table .felt::after { /* felt texture */
+  content: ""; position: absolute; inset: 9px; border-radius: 14px; opacity: .22; pointer-events: none;
+  background-image: radial-gradient(rgba(0,0,0,.35) 1px, transparent 1.2px);
+  background-size: 5px 5px;
+}
+.dice-table .shadow {
+  position: absolute; left: 0; top: 0; width: var(--die); height: var(--die); border-radius: 30%;
+  background: radial-gradient(closest-side, rgba(0,0,0,.65), rgba(0,0,0,0)); filter: blur(3px);
+  transform-origin: 50% 50%; pointer-events: none;
+}
+.die3d {
+  position: absolute; left: 0; top: 0; width: var(--die); height: var(--die);
+  transform-style: preserve-3d; transform-origin: 50% 50% 0; pointer-events: none;
+  --body: var(--ivory); --pip: #2b2738; --edge: #d9d1bd;
+}
+.die3d .face, .die3d .core { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.die3d .face {
+  display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); padding: 15%;
+  border-radius: 20%; background: var(--body);
+  box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.35), inset 0 0 calc(var(--die) * .18) rgba(0,0,0,.08);
+}
+.die3d .face::after { /* lighting */
+  content: ""; position: absolute; inset: 0; border-radius: inherit; background: #000; opacity: var(--shade, 0); pointer-events: none;
+}
+.die3d .core { background: var(--edge); border-radius: 8%; backface-visibility: visible; -webkit-backface-visibility: visible; }
+.die3d .core.cx { transform: rotateY(90deg) scale(.97); }
+.die3d .core.cy { transform: rotateX(90deg) scale(.97); }
+.die3d .core.cz { transform: scale(.97); }
+.die3d .pip {
+  display: block; width: 76%; height: 76%; margin: auto; border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, color-mix(in srgb, var(--pip) 70%, #888), var(--pip) 60%);
+  box-shadow: inset 0 1px 2px rgba(0,0,0,.45);
+}
+.die3d .pip.off { visibility: hidden; }
+.dice-layer.in-cup { visibility: hidden; }
+
+/* ------------------------------------------------------------ the red party cup */
+.cup-svg { display: block; width: 100%; height: 100%; overflow: visible; }
+
+/* Shaking: it rises at the front of the table, rattles, and tips forward to pour. */
+.dice-table .shaker {
+  position: absolute; z-index: 3; pointer-events: none;
+  transform-origin: 50% 85%; opacity: 0; transform: translateY(25%) scale(.6);
+  transition: opacity .25s, transform .3s var(--spring);
+  filter: drop-shadow(0 10px 12px rgba(0, 0, 0, .45));
+}
+.dice-table.cup-on .shaker { opacity: 1; transform: none; }
+.dice-table.cup-shake .shaker { animation: cup-rattle .16s ease-in-out infinite alternate; }
+.dice-table.cup-toss .shaker {
+  opacity: 0; transform: translateY(-18%) rotate(-24deg) scale(.9);
+  transition: opacity .14s, transform .2s ease-out;
+}
+@keyframes cup-rattle {
+  from { transform: translateX(-7%) rotate(-9deg); }
+  to { transform: translate(7%, -5%) rotate(9deg); }
+}
+
+/* Covering: upside down over the dice. Tap it to lift; press and hold to peek. */
+.dice-table .lid {
+  position: absolute; z-index: 4; padding: 0; border: 0; background: none; cursor: pointer;
+  pointer-events: none; opacity: 0; visibility: hidden;
+  transform-origin: 50% 100%; transform: translateY(-55%) rotate(-4deg) scale(1.04);
+  transition: opacity .2s, transform .25s cubic-bezier(.5, 0, .75, 0), visibility 0s .25s;
+  filter: drop-shadow(0 12px 14px rgba(0, 0, 0, .5));
+  -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none;
+}
+.dice-table.covered .lid {
+  pointer-events: auto; opacity: 1; visibility: visible; transform: none;
+  transition: opacity .12s, transform .24s cubic-bezier(.55, 0, .9, .4), visibility 0s;
+  animation: lid-land .34s .22s ease-out;
+}
+@keyframes lid-land { 0% { transform: scale(1.05, .92); } 45% { transform: scale(.98, 1.03); } 100% { transform: none; } }
+/* Lifting it off: up and away. */
+.dice-table.lid-lift .lid {
+  visibility: visible; opacity: 0; transform: translateY(-70%) rotate(8deg);
+  transition: opacity .3s .05s, transform .32s cubic-bezier(.2, .7, .3, 1), visibility 0s .35s;
+}
+/* Peeking: the front tips up so you can see underneath. */
+.dice-table.covered.peek .lid { animation: none; transform: translateY(-20%) rotate(-6deg); transition: transform .18s ease-out; }
+/* Hidden under the cup (after it lands), shown while peeking. */
+.dice-table.covered .dice-layer { visibility: hidden; transition: visibility 0s .22s; }
+.dice-table.covered.peek .dice-layer { visibility: visible; transition: none; }
+.dice-table .lid:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; border-radius: 14px; }
+
+.table-hint { text-align: center; color: #c4bee6; font-weight: 600; font-size: 1rem; min-height: 1.3em; margin: 2px 0 4px; }
+
+/* ------------------------------------------------------------ controls */
+.controls { display: flex; gap: 10px; align-items: stretch; margin: 6px 0 0; }
+.controls .cta { flex: 1; }
+.controls .cta.roll { flex: 1.25; }
+.lose-btn { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.lose-btn.confirm { border-color: var(--coral); background: rgba(255, 107, 91, .18); animation: nudge .4s var(--spring); }
+@keyframes nudge { from { transform: scale(.94); } to { transform: scale(1); } }
+
+.panel {
+  background: var(--paper); border-radius: var(--r-lg); padding: 16px 16px 14px;
+  box-shadow: 0 1px 0 #fff inset, 0 18px 40px rgba(6, 4, 30, .45);
+}
+.panel h2 { font-size: .8rem; text-transform: uppercase; letter-spacing: 1.2px; color: var(--muted); margin-bottom: 10px; text-align: center; }
+.panel + .cta { margin-top: 16px; }
+.note { color: var(--muted); font-size: .9rem; text-align: center; margin-top: 10px; line-height: 1.35; }
+.stepper { display: flex; align-items: center; justify-content: center; gap: 18px; }
+.stepper button {
+  width: 60px; height: 60px; border-radius: 50%; border: 0; background: var(--paper-2); color: var(--ink);
+  font-size: 2rem; font-weight: 900; line-height: 1; box-shadow: 0 4px 0 var(--line);
+  transition: transform .15s var(--spring);
+}
+.stepper button:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 var(--line); }
+.stepper button:disabled { opacity: .35; cursor: default; }
+.stepper output { min-width: 2ch; font-size: 3.2rem; font-weight: 900; text-align: center; font-variant-numeric: tabular-nums; }
+.stepper.small { gap: 10px; }
+.stepper.small button { width: 44px; height: 44px; font-size: 1.5rem; box-shadow: 0 3px 0 var(--line); }
+.stepper.small output { font-size: 1.5rem; }
+
+.out { text-align: center; }
+.out .big { font-size: 3rem; line-height: 1; }
+.out h2 { font-size: 1.4rem; text-transform: none; letter-spacing: 0; color: var(--ink); margin: 8px 0 4px; }
+.out p { color: var(--muted); }
+
+/* ------------------------------------------------------------ menu */
+#layer { position: relative; z-index: 30; }
+.scrim { position: fixed; inset: 0; background: rgba(10, 8, 30, .55); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); animation: fade-in .2s; }
+.sheet {
+  position: fixed; left: 0; right: 0; bottom: 0; max-width: 560px; margin: 0 auto;
+  max-height: 88dvh; overflow-y: auto;
+  background: var(--paper); border-radius: 28px 28px 0 0; padding: 8px 18px calc(18px + env(safe-area-inset-bottom));
+  box-shadow: 0 -20px 50px rgba(0,0,0,.4);
+}
+.sheet.enter { animation: sheet-up .38s var(--spring); }
+.sheet h2 { font-size: 1.5rem; font-weight: 900; margin: 6px 0 14px; }
+.sheet > .cta { margin-top: 14px; }
+.grabber { width: 40px; height: 5px; border-radius: 99px; background: #d9d1bd; margin: 0 auto 8px; }
+.row-btn {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 56px;
+  padding: 0 14px; margin-bottom: 8px; border-radius: 16px; border: 0; background: #fff; text-align: left;
+  font-weight: 700; font-size: 1.05rem; color: var(--ink); box-shadow: 0 0 0 1.5px var(--line) inset; list-style: none;
+}
+.row-btn::-webkit-details-marker { display: none; }
+.row-btn small { display: block; font-weight: 600; color: var(--muted); font-size: .8rem; margin-top: 2px; }
+div.row-btn { cursor: default; padding-block: 8px; }
+.chev { color: var(--muted); font-size: 1.5rem; transition: transform .2s; }
+details[open] .chev { transform: rotate(90deg); }
+.rules-body { padding: 4px 6px 10px; color: #4d4762; line-height: 1.45; font-size: .95rem; }
+.rules-body p + p { margin-top: 8px; }
+.switch { flex: 0 0 auto; position: relative; width: 52px; height: 32px; border-radius: 99px; background: #d9d1bd; transition: background .25s; }
+.switch i { position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%; background: #fff; box-shadow: 0 2px 4px rgba(0,0,0,.25); transition: transform .3s var(--spring); }
+.switch.on { background: #34c76a; }
+.switch.on i { transform: translateX(20px); }
+
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes sheet-up { from { transform: translateY(100%); } }
+
+/* Calm motion (Menu): the cup still comes and goes, just without the swoops. */
+.calm .dice-table .lid, .calm .dice-table.covered .lid, .calm .dice-table.lid-lift .lid { transition: opacity .15s, visibility 0s; animation: none; transform: none; }
+.calm .dice-table.covered .dice-layer { transition: none; }
+
+/* ------------------------------------------------------------ landscape */
+/* Turned sideways, or on a wide screen: the table on the left, the buttons on the right. */
+@media (orientation: landscape) and (min-width: 640px) {
+  main { max-width: 1100px; padding: 8px max(16px, env(safe-area-inset-right)) 8px max(16px, env(safe-area-inset-left)); }
+  body { padding-left: 0; padding-right: 0; }
+  .game {
+    display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(300px, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto; column-gap: 24px; align-items: center;
+    height: calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  }
+  .game > .top { grid-column: 1 / -1; }
+  .game > .table-col { grid-column: 1; grid-row: 2 / 4; display: flex; flex-direction: column; min-height: 0; height: 100%; justify-content: center; }
+  .game > .side { grid-column: 2; grid-row: 2 / 4; }
+  .table-wrap { --fit: 1; flex: 1; min-height: 0; display: flex; align-items: center; }
+  .table-wrap > #table { flex: 1; }
+}
