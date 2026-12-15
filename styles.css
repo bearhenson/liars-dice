@@ -104,9 +104,10 @@ h1, h2, p { margin: 0; }
 .pips { display: inline-flex; gap: 5px; }
 .mini {
   width: 18px; height: 18px; border-radius: 5px; background: var(--ivory);
-  box-shadow: inset 0 -2px 0 rgba(0,0,0,.12), 0 1px 3px rgba(0,0,0,.3);
+  box-shadow: inset 0 -2px 0 rgba(0,0,0,.12), inset 0 0 0 1px rgba(255,255,255,.3), 0 1px 3px rgba(0,0,0,.3);
   transition: transform .3s var(--spring), opacity .3s;
 }
+.mini:not(.gone) { background: var(--die-body, var(--ivory)); }
 .mini.gone { background: transparent; box-shadow: inset 0 0 0 2px rgba(255,255,255,.25); }
 
 /* ------------------------------------------------------------ the dice table */
@@ -150,7 +151,7 @@ h1, h2, p { margin: 0; }
 .die3d {
   position: absolute; left: 0; top: 0; width: var(--die); height: var(--die);
   transform-style: preserve-3d; transform-origin: 50% 50% 0; pointer-events: none;
-  --body: var(--ivory); --pip: #2b2738; --edge: #d9d1bd;
+  --body: var(--die-body, var(--ivory)); --pip: var(--die-pip, #2b2738); --edge: var(--die-edge, #d9d1bd);
 }
 .die3d .face, .die3d .core { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 .die3d .face {
@@ -171,6 +172,8 @@ h1, h2, p { margin: 0; }
   box-shadow: inset 0 1px 2px rgba(0,0,0,.45);
 }
 .die3d .pip.off { visibility: hidden; }
+/* White pips on colored dice: crisp white with a thin dark ring so they pop. */
+.dice-table[data-pips="light"] .die3d .pip { background: #fff; box-shadow: inset 0 1px 2px rgba(0,0,0,.3), 0 0 0 1px rgba(0,0,0,.22); }
 .dice-layer.in-cup { visibility: hidden; }
 
 /* ------------------------------------------------------------ the red party cup */
@@ -309,3 +312,23 @@ details[open] .chev { transform: rotate(90deg); }
   .table-wrap { --fit: 1; flex: 1; min-height: 0; display: flex; align-items: center; }
   .table-wrap > #table { flex: 1; }
 }
+
+/* ------------------------------------------------------------ color pickers (Menu) */
+div.row-btn.colors { display: block; padding: 10px 14px 12px; }
+.colors > span:first-child { display: block; margin-bottom: 8px; }
+.swatches { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.swatches button {
+  aspect-ratio: 1; min-height: 40px; padding: 4px; border: 0; border-radius: 12px; background: var(--paper-2);
+  display: grid; place-items: center; transition: transform .15s var(--spring), box-shadow .15s;
+}
+.swatches button:active { transform: scale(.9); }
+.swatches button[aria-checked="true"] { background: #fff; box-shadow: 0 0 0 3px var(--ink); }
+.swatch-die {
+  width: 78%; aspect-ratio: 1; border-radius: 24%; background: var(--b); padding: 14%;
+  display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+  box-shadow: inset 0 -2px 0 rgba(0,0,0,.18), 0 1px 3px rgba(0,0,0,.3), inset 0 0 0 1px rgba(0,0,0,.08);
+}
+.swatch-die i { width: 80%; height: 80%; margin: auto; border-radius: 50%; background: var(--p); }
+.swatch-die i.off { visibility: hidden; }
+.swatch-cup { display: block; width: 70%; height: 80%; }
+.swatch-cup .cup-svg { width: 100%; height: 100%; }

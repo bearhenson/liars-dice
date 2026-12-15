@@ -1,7 +1,7 @@
 # Liar's Dice: notes for Claude
 
 ## What this is
-A web Liar's Dice for the Henson family. Each player uses their own phone as their dice and cup: roll, cover with a red party cup, peek, and put a die in when you lose a challenge. Bidding happens out loud. It borrows its look, dice physics and sounds from the family's Pass & Roll game (a separate project; copy from it, don't change it).
+A web Liar's Dice for the Henson family. Each player uses their own phone as their dice and cup: roll, cover with a party cup in their chosen color, peek, and put a die in when you lose a challenge. Bidding happens out loud. It borrows its look, dice physics and sounds from the family's Pass & Roll game (a separate project; copy from it, don't change it).
 
 It's live at https://bearhenson.github.io/liars-dice/, served by GitHub Pages from the `main` branch of the public repo bearhenson/liars-dice. Anything pushed to `main` goes live, so test first.
 
@@ -14,17 +14,19 @@ Family members of different skill levels build this with Claude Code, and many a
 - **Tests must pass:** `npm test`. Add a test for every rule or bug fix.
 - Big tap targets (44px+), works one-handed on a 375px-wide phone up to a desktop.
 - **Keep `README.md` current** when a feature changes.
+- **Colors:** dice and cups come in red, blue, green, orange, black, white and purple. A new dice color needs pips that pass `tests/colors.test.js`.
 - **Dice count rule:** before the game starts the count can go up or down (1 to Max dice). After it starts it can only go down, one die per lost challenge.
 
 ## Map
 - `index.html`, `styles.css`: the page and its look
 - `src/ui/app.js`: the screen, buttons, menu, saving to localStorage
 - `src/ui/table.js`: the 3D dice table, the shaking cup and the cup that covers the dice (tap to lift, hold to peek)
-- `src/ui/cups.js`: the party cup drawn as SVG; cup styles live in `CUPS` (customizable cups are on the roadmap)
+- `src/ui/cups.js`: the party cup drawn as SVG; the 7 cup colors live in `CUPS`
+- `src/ui/colors.js`: the 7 dice colors (`DICE`: body, pip and edge colors) and the color order shown in the Menu
 - `src/ui/physics.js`: dice physics, copied from Pass & Roll; tested in `tests/physics.test.js`
 - `src/ui/sound.js`: Web Audio sound effects (dice from Pass & Roll, plus cup thump, lift and lose sounds)
 - `src/engine/game.js`: your dice: count, max, start, roll, cover, lose a challenge, restore a save
-- `tests/`: engine and physics tests
+- `tests/`: engine, physics and color tests (pips must have at least 4.5:1 contrast on every dice color)
 - `sw.js`, `manifest.webmanifest`, `icons/`: offline support and the home screen app
 
 ## Workflow
