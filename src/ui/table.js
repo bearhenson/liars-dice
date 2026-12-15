@@ -360,6 +360,47 @@ export class DiceTable {
     return cup;
   }
 
+  // Shake to roll: the cup comes out and keeps rattling for as long as the phone is shaken.
+  beginShake() {
+    cancelAnimationFrame(this.anim);
+    this.busy = true;
+    this.shaking = true;
+    this.shakeReady = (async () => {
+      if (this.covered) await this.uncover(true);
+      this.busy = true;
+      this.shakeAt = { x: this.w / 2, y: this.trayH - this.size * 0.3 };
+      this.el.classList.remove('cup-toss');
+      this.el.classList.add('cup-on');
+      if (!reducedMotion()) {
+        const at = this.shakeAt;
+        await this.tween(this.dice.map((d) => ({ x: at.x, y: at.y, z: this.size * 1.2, q: d.q })), 300, true);
+      }
+      this.layer.classList.add('in-cup');
+      if (this.shaking) this.el.classList.add('cup-shake');
+    })();
+    return this.shakeReady;
+  }
+
+  // One jolt of the phone: the dice clatter in the cup. strength: 0 to 1.
+  rattle(strength = 0.5) {
+    if (this.shaking) this.onHit(0.12 + 0.35 * Math.min(1, strength));
+  }
+
+  // The shaking stopped: the cup tips and the dice pour out, landing on `values`.
+  async endShake(values, power = 1) {
+    await this.shakeReady;
+    this.shaking = false;
+    this.dice.forEach((d, i) => { d.value = values[i]; });
+    this.el.classList.remove('cup-shake');
+    if (reducedMotion()) {
+      this.el.classList.remove('cup-on');
+      return this.throwDice(values, power, null);
+    }
+    this.el.classList.add('cup-toss');
+    setTimeout(() => this.el.classList.remove('cup-on', 'cup-toss'), 520);
+    return this.throwDice(values, power, this.shakeAt);
+  }
+
   throwDice(values, power, cup) {
     const { frames, hits } = simulateThrow({
       dice: values.map((value, i) => ({ value, from: { q: this.dice[i].q } })),

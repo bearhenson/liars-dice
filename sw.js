@@ -1,5 +1,5 @@
 // Offline cache. Bump CACHE whenever you change any file, so devices pick up the new version.
-const CACHE = 'liars-dice-v3';
+const CACHE = 'liars-dice-v4';
 const FILES = [
   './',
   'index.html',
@@ -13,6 +13,7 @@ const FILES = [
   'src/ui/table.js',
   'src/ui/cups.js',
   'src/ui/colors.js',
+  'src/ui/shake.js',
   'src/ui/sound.js',
   'src/ui/physics.js',
   'src/engine/game.js',
