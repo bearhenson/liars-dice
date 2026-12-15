@@ -9,6 +9,7 @@ import { DiceTable } from './table.js';
 import { DICE, COLOR_ORDER } from './colors.js';
 import { CUPS, cupSVG } from './cups.js';
 import { playHit, playTap, playLose, setMuted } from './sound.js';
+import { ShakeDetector, motionForce } from './shake.js';
 
 const SAVE_KEY = 'liarsdice.game.v1';
 const SETTINGS_KEY = 'liarsdice.settings.v1';
@@ -20,7 +21,7 @@ const layer = document.getElementById('layer');
 const load = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 const save = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch { /* ignore */ } };
 
-const settings = { muted: false, calm: false, autoCover: false, maxDice: DEFAULT_DICE, diceColor: 'white', cupColor: 'red', ...load(SETTINGS_KEY) };
+const settings = { muted: false, calm: false, autoCover: false, maxDice: DEFAULT_DICE, diceColor: 'white', cupColor: 'red', shake: 'off', ...load(SETTINGS_KEY) };
 if (!DICE[settings.diceColor]) settings.diceColor = 'white';
 if (!CUPS[settings.cupColor]) settings.cupColor = 'red';
 // The little dice above the table use the dice color too.
@@ -32,7 +33,7 @@ applyMotion();
 const buzz = (pattern) => { try { navigator.vibrate?.(pattern); } catch { /* ignore */ } };
 
 let game = restore(load(SAVE_KEY)) ?? createGame({ maxDice: settings.maxDice });
-const ui = { busy: false, menu: false, confirmLose: false, confirmNew: false, peeking: false };
+const ui = { busy: false, menu: false, confirmLose: false, confirmNew: false, peeking: false, shaking: false };
 let table = null;
 let confirmTimer = null;
 
@@ -66,10 +67,11 @@ function myDice() {
 function hint() {
   if (!game.started) return 'Pick how many dice everyone starts with.';
   if (isOut(game)) return '';
+  if (ui.shaking) return 'Keep shaking… stop to pour them out!';
   if (ui.busy) return '';
   if (ui.peeking) return 'Peeking… let go to cover them again.';
   if (game.covered) return 'Hidden. Tap the cup to lift it, or hold to peek.';
-  if (game.rolls === 0) return 'Tap Roll, or flick the table upward.';
+  if (game.rolls === 0) return settings.shake !== 'off' ? 'Shake your phone to roll, or tap Roll.' : 'Tap Roll, or flick the table upward.';
   return 'Cover your dice before anyone sees them!';
 }
 
@@ -166,6 +168,13 @@ function renderMenu() {
           </button>`).join('')}
         </span>
       </div>
+      <div class="row-btn seg-row">
+        <span>📳 Shake to roll<small>Shake your phone like the cup. The dice pour out when you stop.</small></span>
+        <span class="seg" role="radiogroup" aria-label="Shake to roll">
+          ${[['off', 'Off'], ['light', 'Light'], ['hard', 'Hard']].map(([v, l]) =>
+            `<button role="radio" aria-checked="${settings.shake === v}" data-action="shake" data-v="${v}">${l}</button>`).join('')}
+        </span>
+      </div>
       <button class="row-btn" data-action="autocover" role="switch" aria-checked="${!!settings.autoCover}">
         <span>🥤 Cover after every roll<small>The cup comes down as soon as the dice stop.</small></span>${sw(settings.autoCover)}
       </button>
@@ -256,6 +265,16 @@ const actions = {
     settings.cupColor = el.dataset.v; saveSettings();
     table.setColors({ cup: settings.cupColor }); playTap(); renderMenu();
   },
+  shake: (el) => {
+    const v = el.dataset.v;
+    const apply = () => { settings.shake = v; saveSettings(); shaker.setLevel(v); playTap(); update(); renderMenu(); };
+    // iPhones ask permission before a page can feel the phone move.
+    if (v !== 'off' && typeof DeviceMotionEvent?.requestPermission === 'function') {
+      DeviceMotionEvent.requestPermission().then((r) => { if (r === 'granted') apply(); }).catch(() => {});
+      return;
+    }
+    apply();
+  },
   autocover: () => { settings.autoCover = !settings.autoCover; saveSettings(); playTap(); renderMenu(); },
   mute: () => { settings.muted = !settings.muted; setMuted(settings.muted); saveSettings(); playTap(); renderMenu(); },
   calm: () => { settings.calm = !settings.calm; saveSettings(); applyMotion(); playTap(); renderMenu(); },
@@ -295,6 +314,46 @@ document.addEventListener('click', (e) => {
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && ui.menu) act('closemenu'); });
 
 render();
+
+// ================================================================== shake to roll
+// Shake the phone like the cup: it rattles for as long as you shake, then pours when you stop.
+const shaker = new ShakeDetector(settings.shake);
+const canShake = () => game.started && !isOut(game) && !ui.menu && !ui.busy && !table.busy;
+
+window.addEventListener('devicemotion', (e) => {
+  if (settings.shake === 'off' || (!ui.shaking && !canShake())) return;
+  const force = motionForce(e);
+  const ev = shaker.feed(force, performance.now());
+  if (ev === 'start') startShake();
+  else if (ev === 'rattle') table.rattle(force / 40);
+});
+
+setInterval(() => { if (shaker.tick(performance.now()) && ui.shaking) finishShake(); }, 40);
+
+function startShake() {
+  if (!canShake()) { shaker.reset(); return; }
+  clearConfirm();
+  setGame(roll(game));
+  ui.shaking = true; ui.busy = true;
+  buzz(15);
+  update();
+  table.beginShake();
+}
+
+function finishShake() {
+  ui.shaking = false;
+  animate(async () => {
+    await table.endShake(game.values, shaker.power());
+    if (settings.autoCover) { await table.cover(); setGame(setCovered(game, true)); }
+  });
+}
+
+// iPhones forget the motion permission when Safari restarts: ask again on the first tap.
+if (typeof DeviceMotionEvent?.requestPermission === 'function') {
+  window.addEventListener('pointerdown', () => {
+    if (settings.shake !== 'off') DeviceMotionEvent.requestPermission().catch(() => {});
+  }, { once: true, capture: true });
+}
 
 // Offline support: once loaded, the game keeps working without internet.
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {

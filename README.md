@@ -15,6 +15,7 @@ On iPhone or iPad, open the link in Safari, tap **Share**, then **Add to Home Sc
 - **Pick your colors** in the Menu: dice and cup each come in red, blue, green, orange, black, white and purple. The pips are black or white, whichever is easiest to read on that color. The little dice above the table match your dice.
 - **Real 3D dice with physics**, from Pass & Roll: the cup rises, rattles and tips, and the dice pour out, tumble, bounce off the walls and knock into each other, each one its own way. Clacking dice sounds.
 - **Roll** with the button, or **flick the table upward** (a faster flick throws harder).
+- **Shake to roll** (Menu: Off, Light or Hard; starts Off). Shake your phone like the cup: the cup comes out and rattles for as long as you shake, and when you stop, it tips and the dice pour out. A harder shake throws harder. It takes two strong jolts to start, so passing the phone around or setting it down won't roll by accident. iPhones ask once for permission to use motion.
 - **The party cup** (red unless you pick another color). Tap **Cover** and your dice huddle together and the cup slaps down over them (with a thump). **Tap the cup** (or Lift cup) to lift it. **Press and hold the cup to peek**: the front tips up while you hold it, and it covers them again when you let go.
 - **Cover after every roll** (Menu): the cup comes down as soon as the dice stop.
 - **How to play** in the Menu, plus **New game** (asks first during a game).
@@ -26,7 +27,7 @@ On iPhone or iPad, open the link in Safari, tap **Share**, then **Add to Home Sc
 ## Run it on your computer
 ```
 npm start      # then open http://localhost:8000
-npm test       # check the dice rules, the dice physics and that the pips are readable on every color
+npm test       # check the dice rules, dice physics, shake detection and that pips are readable on every color
 ```
 Nothing to install beyond Node.js and Python 3.
 

@@ -13,11 +13,14 @@
 - Pips are black or white, whichever reads best on that color (checked by a test)
 - Up to 10 dice (Max dice in the Menu; 5 is still the default)
 
+## ✅ Version 1.2: Shake to roll (done)
+- Shake your phone like the cup: it rattles while you shake and pours when you stop (Menu: Off, Light, Hard)
+
 ## 🥤 Cups
 - [x] Customizable cup colors (7 colors, in the Menu)
 - [ ] More cup styles: leather dice cup, clear plastic, team colors… Cup colors live in `CUPS` in `src/ui/cups.js`, so a new color is one new entry there.
 - [ ] Decorate your cup: your initials, a sticker or an emoji
-- [ ] Shake the phone to rattle the cup (like Pass & Roll's Shake to roll)
+- [x] Shake the phone to rattle the cup: Shake to roll (Menu)
 
 ## 🎲 Game
 - [ ] Undo a lost die (in case of a mis-tap), until the next roll
