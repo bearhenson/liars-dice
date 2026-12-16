@@ -35,3 +35,6 @@ Family members of different skill levels build this with Claude Code, and many a
 2. Make the change, update README.md if a feature changed, bump `CACHE` in `sw.js`, and run `npm test`.
 3. For UI changes, run `npm start`, open http://localhost:8000 and check a phone-width window.
 4. Commit with a clear message and open a pull request; merging to `main` publishes it.
+
+## Docs live in Notion
+The Markdown docs in this repo (README, CLAUDE.md, ROADMAP, `docs/`) are mastered in Notion, in Scott's **Claude Projects › Project Docs** database, where he reads and edits them. At the start of a session that changes this project, pull his Notion edits into the files; before committing, push your own doc changes back to Notion and commit the docs with the work. On Scott's Mac, follow `~/Projects/.notion-sync/SYNC.md`. Elsewhere (a cloud session), use the Notion connector: query Project Docs for this project and bring in any page edited since the file's last commit.
