@@ -1,0 +1,22 @@
+# Changelog
+
+Changes players can see, newest first, in the [Keep a Changelog](https://keepachangelog.com) style. The version names match `docs/ROADMAP.md`. When you ship a change players will notice, add it under a new version with the date.
+
+## 1.2: Shake to roll (2026-12-15)
+
+### Added
+- Shake to roll in the Menu (Off, Light or Hard, starting Off): the cup rattles while you shake and pours when you stop. It takes two strong jolts to start, so passing the phone around doesn't roll.
+
+## 1.1: Colors (2026-12-15)
+
+### Added
+- Pick your dice color and cup color in the Menu: red, blue, green, orange, black, white or purple. Pips are black or white, whichever reads best.
+- Up to 10 dice (Max dice in the Menu; 5 is still the default).
+
+## 1.0: Roll and hide (2026-12-15)
+
+### Added
+- Roll your dice with the same 3D physics, sounds and dice as Pass & Roll, with a button or an upward flick.
+- A red party cup that shakes and pours the dice, then covers them; tap to lift, press and hold to peek.
+- Pick how many dice before the game starts; after it starts you can only lose dice, one per lost challenge, with a tap to confirm.
+- Works offline and can be added to the home screen, live at https://bearhenson.github.io/liars-dice/.

@@ -1,0 +1,27 @@
+# Testing Liar's Dice
+
+How to check a change before it goes live. Anything merged to `main` is live for the whole family within minutes, so test first.
+
+## Automatic tests
+
+Run `npm test` (Node 18 or later, nothing to install). It uses Node's built-in test runner on `tests/*.test.js`:
+
+| File | What it checks |
+| --- | --- |
+| `tests/game.test.js` | The dice count rules: start at the max, up and down only before the game starts, only down after, one die per lost challenge, out at zero; rolls give 1 to 6; Max dice stays between 1 and 10; saves come back and broken saves are repaired |
+| `tests/physics.test.js` | Thrown dice land showing the rolled values, inside the tray, without overlapping, up to 10 dice |
+| `tests/shake.test.js` | Shake to roll: Off never starts, one bump doesn't roll, Light reacts sooner than Hard, rattle while shaking, pour after stopping, a pause between rolls, harder shakes throw harder |
+| `tests/colors.test.js` | Seven dice and cup colors, and pips with at least 4.5:1 contrast on every dice color |
+
+Add a test for every rule change or bug fix. The engine and the pure helpers take an `rng` so a test can fix the dice.
+
+## By hand
+
+1. `npm start`, then open http://localhost:8000.
+2. In a phone-width window (375px), check the screens you changed, and that buttons are big enough to tap.
+3. On a real phone, try what a browser can't fake: Shake to roll (iPhone asks once for motion permission), the flick, the sounds, and press-and-hold to peek.
+4. Check `CACHE` in `sw.js` was bumped and any new file is in `FILES`. Then turn on airplane mode and reload: the game should still open.
+
+## After it's live
+
+Open https://bearhenson.github.io/liars-dice/ on a phone that had the old version, reload once or twice, and confirm the change shows.
