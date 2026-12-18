@@ -94,30 +94,23 @@ function hint() {
 function side() {
   if (!game.started) {
     return `
-      <section class="panel">
-        <h2>How many dice?</h2>
-        <div class="stepper">
-          <button data-action="minus" aria-label="One less die" ${canRemove(game) ? '' : 'disabled'}>−</button>
-          <output aria-live="polite">${game.count}</output>
-          <button data-action="plus" aria-label="One more die" ${canAdd(game) ? '' : 'disabled'}>+</button>
+      <section class="panel setup">
+        <div class="pair">
+          <div>
+            <h2>Dice each</h2>
+            <div class="stepper small">
+              <button data-action="minus" aria-label="One less die" ${canRemove(game) ? '' : 'disabled'}>−</button>
+              <output aria-live="polite">${game.count}</output>
+              <button data-action="plus" aria-label="One more die" ${canAdd(game) ? '' : 'disabled'}>+</button>
+            </div>
+          </div>
+          <div>
+            <h2>Players</h2>
+            ${playersStepper(settings.players, true)}
+          </div>
         </div>
-        <p class="note">Each. Up to ${plural(game.maxDice, 'die', 'dice')} (change Max dice in the Menu). Once the game starts you can only lose dice.</p>
-      </section>
-      <section class="panel players">
-        <h2>Players at the table</h2>
-        <div class="stepper">
-          <button data-action="pminus" aria-label="One less player" ${settings.players > MIN_PLAYERS ? '' : 'disabled'}>−</button>
-          <output aria-live="polite">${settings.players}</output>
-          <button data-action="pplus" aria-label="One more player" ${settings.players < MAX_PLAYERS ? '' : 'disabled'}>+</button>
-        </div>
-        <p class="note">Including you: <b>${settings.players * game.count} dice</b> on the table.</p>
-        <h3>Names, going clockwise <small>(optional)</small></h3>
-        <p class="note left">Start with the person on your left and end with the person on your right.</p>
-        <div class="names">${Array.from({ length: settings.players - 1 }, (_, k) => {
-          const i = k + 1;
-          const where = settings.players === 2 ? 'Across' : i === 1 ? 'Your left' : i === settings.players - 1 ? 'Your right' : 'Next';
-          return `<label class="name-row"><span>${where}</span><input data-seat="${i}" value="${esc(settings.names[i] ?? '')}" placeholder="Player ${i + 1}" maxlength="${MAX_NAME}" autocomplete="off" autocapitalize="words" enterkeyhint="next"></label>`;
-        }).join('')}</div>
+        <p class="note">Including you: <b>${settings.players * game.count} dice</b> on the table. Up to ${plural(game.maxDice, 'die', 'dice')} each (Max dice is in the Menu). Once the game starts you can only lose dice.</p>
+        ${namesEditor(settings.players, settings.names)}
       </section>
       <button class="cta" data-action="start" ${ui.busy ? 'disabled' : ''}>Start game and roll 🎲</button>`;
   }
@@ -142,6 +135,26 @@ function side() {
 
 const esc = (v) => String(v).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const name = (i) => esc(seatName(tbl, i));
+
+function playersStepper(n, enabled) {
+  return `<div class="stepper small">
+    <button data-action="pminus" aria-label="One less player" ${enabled && n > MIN_PLAYERS ? '' : 'disabled'}>−</button>
+    <output aria-live="polite">${n}</output>
+    <button data-action="pplus" aria-label="One more player" ${enabled && n < MAX_PLAYERS ? '' : 'disabled'}>+</button>
+  </div>`;
+}
+
+// Names, going clockwise: seat 1 is the person on your left, the last seat the person on your right.
+function namesEditor(n, names) {
+  return `
+    <h3>Names, going clockwise <small>(optional)</small></h3>
+    <p class="note left">Start with the person on your left and end with the person on your right.</p>
+    <div class="names">${Array.from({ length: n - 1 }, (_, k) => {
+      const i = k + 1;
+      const where = n === 2 ? 'Across' : i === 1 ? 'Your left' : i === n - 1 ? 'Your right' : 'Next';
+      return `<label class="name-row"><span>${where}</span><input data-seat="${i}" value="${esc(names[i] ?? '')}" placeholder="Player ${i + 1}" maxlength="${MAX_NAME}" autocomplete="off" autocapitalize="words" enterkeyhint="next"></label>`;
+    }).join('')}</div>`;
+}
 
 // Who did the loser lose to? Always one of the two players next to them, so it's one tap.
 // Choosing also confirms, so a mis-tap on "lost" never costs a die by itself.
@@ -205,6 +218,15 @@ function tableView() {
           End of a round? Tap whoever lost a die. Every phone should say Round ${round(tbl)}, ${inPlay(tbl)} dice.</p>` : ''}
         ${over ? '<button class="cta" data-action="playagain">Play again</button>' : ''}
         ${tbl.lost.length ? `<div class="log" aria-label="Who lost each round">${tbl.lost.map((s, k) => `<span>R${k + 1} ${name(s)}</span>`).join('')}</div>` : ''}
+        <details class="edit-players"${ui.editOpen ?? !tbl.lost.length ? ' open' : ''}>
+          <summary class="ghost" data-action="toggleedit">Players and names</summary>
+          <div class="panel">
+            <h2>Players</h2>
+            ${playersStepper(tbl.players, !tbl.lost.length)}
+            <p class="note">${tbl.lost.length ? 'The number of players is set once a die has been lost. Start a New game (Menu) to change it.' : `Including you: <b>${total(tbl)} dice</b> on the table.`}</p>
+            ${namesEditor(tbl.players, tbl.names)}
+          </div>
+        </details>
         <button class="ghost" data-action="undoround" ${tbl.lost.length ? '' : 'disabled'}>${tbl.lost.length ? `Undo: give ${last === 0 ? 'your' : `${name(last)}’s`} die back` : 'Undo'}</button>
       </div>
     </div>`;
@@ -323,6 +345,7 @@ const actions = {
     if (game.started) return;
     setGame(startGame(game));
     setTable(createTable({ players: settings.players, dice: game.count, names: settings.names }));
+    ui.editOpen = undefined;
     return actions.roll();
   },
   roll: (power = 1) => {
@@ -385,6 +408,7 @@ const actions = {
     ui.pick = null; playTap(); update(); renderMenu();
   },
   playagain: () => { ui.confirmNew = true; ui.view = 'dice'; return actions.newgame(); },
+  toggleedit: (el) => { ui.editOpen = !el.parentElement.open; },
   pplus: () => setPlayers(1),
   pminus: () => setPlayers(-1),
   menu: () => { ui.menu = true; ui.confirmNew = false; renderMenu(); },
@@ -417,7 +441,7 @@ const actions = {
     clearConfirm();
     ui.menu = false; ui.confirmNew = false; ui.view = 'dice'; ui.pick = null;
     setGame(newGame(game));
-    setTable(null);
+    setTable(null); ui.editOpen = undefined;
     table.setMaxDice(game.maxDice);
     table.sync(game.values, { covered: false });
     playTap();
@@ -437,10 +461,14 @@ function changeMax(step) {
   update(); renderMenu();
 }
 
+// Players can change before the game, and on the table until the first die is lost.
 function setPlayers(step) {
-  if (game.started) return;
-  settings.players = Math.min(MAX_PLAYERS, Math.max(MIN_PLAYERS, settings.players + step));
-  saveSettings(); playTap(); update();
+  const now = game.started ? tbl?.players : settings.players;
+  if (!now || (game.started && tbl.lost.length)) return;
+  settings.players = Math.min(MAX_PLAYERS, Math.max(MIN_PLAYERS, now + step));
+  saveSettings(); playTap();
+  if (game.started) setTable(createTable({ players: settings.players, dice: tbl.dice, names: settings.names }));
+  update(); renderMenu();
 }
 
 function clearConfirm() { clearTimeout(confirmTimer); ui.confirmLose = false; }
@@ -460,9 +488,16 @@ document.addEventListener('keydown', (e) => {
 // Names typed before the game (seat 1 is on your left, going clockwise). Saved as you type.
 document.addEventListener('input', (e) => {
   const seat = Number(e.target?.dataset?.seat);
-  if (!seat || game.started) return;
-  settings.names[seat] = e.target.value.slice(0, MAX_NAME);
+  if (!seat) return;
+  const v = e.target.value.slice(0, MAX_NAME);
+  settings.names[seat] = v;
   saveSettings();
+  if (game.started && tbl && seat < tbl.players) {
+    // Rename on the table too, without redrawing the form you're typing in.
+    setTable({ ...tbl, names: tbl.names.map((n, i) => (i === seat ? v.replace(/\s+/g, ' ').trim() : n)) });
+    const who = layer.querySelector(`.seat[data-seat="${seat}"] .who`);
+    if (who) who.textContent = seatName(tbl, seat);
+  }
 });
 
 render();

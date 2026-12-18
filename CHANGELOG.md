@@ -7,6 +7,9 @@ Changes players can see, newest first, in the [Keep a Changelog](https://keepach
 ### Added
 - A check on pull requests that flags code changes without a CHANGELOG line (add the `no changelog` label for changes nobody will notice).
 
+### Fixed
+- Players now sit right next to Dice each before the game, with the names just below. On the table, Players and names lets you set them until the first die is lost (handy for a game that was already going), and fix names any time.
+
 ## 1.3: The table (2026-12-18)
 
 ### Added
