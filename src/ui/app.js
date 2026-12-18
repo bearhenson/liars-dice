@@ -66,6 +66,9 @@ function skeleton() {
     <div class="game">
       <header class="top">
         <h1 class="wordmark">Liar's <em>?</em> Dice</h1>
+        <button class="round-btn" id="newgame-btn" data-action="asknew" aria-label="New game">
+          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
         <button class="round-btn gear" data-action="menu" aria-label="Settings">
           <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
         </button>
@@ -272,6 +275,7 @@ function render() {
 }
 
 function update() {
+  document.getElementById('newgame-btn').disabled = !game.started; // nothing to start over before the game
   document.getElementById('strip').innerHTML = strip();
   document.getElementById('my-dice').innerHTML = myDice();
   document.getElementById('hint').textContent = hint();
@@ -279,6 +283,19 @@ function update() {
 }
 
 function renderMenu() {
+  if (ui.askNew) {
+    layer.innerHTML = `
+      <div class="scrim" data-action="cancelnew"></div>
+      <div class="sheet confirm-new enter" role="alertdialog" aria-modal="true" aria-labelledby="ask-new-title">
+        <div class="grabber"></div>
+        <h2 id="ask-new-title">Start a new game?</h2>
+        <p>Everyone's dice go back to the start and the round goes back to 1. Your players and names are kept.</p>
+        <button class="danger" data-action="confirmnew">Yes, start over</button>
+        <button class="cta" data-action="cancelnew">Keep playing</button>
+      </div>`;
+    layer.querySelector('[data-action=cancelnew].cta')?.focus();
+    return;
+  }
   if (ui.view === 'table' && tbl) { layer.innerHTML = tableView(); return; }
   if (!ui.menu) { layer.innerHTML = ''; return; }
   const sw = (on) => `<span class="switch ${on ? 'on' : ''}"><i></i></span>`;
@@ -454,6 +471,10 @@ const actions = {
   autocover: () => { settings.autoCover = !settings.autoCover; saveSettings(); playTap(); renderMenu(); },
   mute: () => { settings.muted = !settings.muted; setMuted(settings.muted); saveSettings(); playTap(); renderMenu(); },
   calm: () => { settings.calm = !settings.calm; saveSettings(); applyMotion(); playTap(); renderMenu(); },
+  // The + button: always asks first, so a stray tap never wipes a game.
+  asknew: () => { if (!game.started) return; clearConfirm(); ui.askNew = true; ui.menu = false; playTap(); renderMenu(); },
+  cancelnew: () => { ui.askNew = false; playTap(); renderMenu(); },
+  confirmnew: () => { ui.askNew = false; ui.confirmNew = true; return actions.newgame(); },
   newgame: () => {
     if (game.started && !isOut(game) && !ui.confirmNew) { ui.confirmNew = true; playTap(); renderMenu(); return; }
     clearConfirm();
@@ -494,7 +515,8 @@ document.addEventListener('click', (e) => {
 });
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
-  if (ui.menu) act('closemenu');
+  if (ui.askNew) act('cancelnew');
+  else if (ui.menu) act('closemenu');
   else if (ui.view === 'table') act('closetable');
 });
 // Names typed before the game (seat 1 is on your left, going clockwise). Saved as you type.
@@ -518,7 +540,7 @@ render();
 // ================================================================== shake to roll
 // Shake the phone like the cup: it rattles for as long as you shake, then pours when you stop.
 const shaker = new ShakeDetector(settings.shake);
-const canShake = () => game.started && !isOut(game) && !ui.menu && ui.view !== 'table' && !ui.busy && !table.busy && !rollLocked();
+const canShake = () => game.started && !isOut(game) && !ui.menu && !ui.askNew && ui.view !== 'table' && !ui.busy && !table.busy && !rollLocked();
 
 window.addEventListener('devicemotion', (e) => {
   if (settings.shake === 'off' || (!ui.shaking && !canShake())) return;

@@ -439,3 +439,9 @@ div.row-btn.colors { display: block; padding: 10px 14px 12px; }
   color: var(--ink); font-weight: 800; font-size: 1rem; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .first-pick button[aria-checked="true"] { background: var(--sun); border-color: var(--sun-deep); color: var(--sun-ink); }
+
+/* The + button's "start over?" check. */
+.round-btn:disabled { opacity: .35; cursor: default; }
+.confirm-new p { color: #4d4762; line-height: 1.45; margin: -4px 0 14px; }
+.confirm-new .danger { margin-top: 0; }
+.confirm-new .cta { margin-top: 12px; }

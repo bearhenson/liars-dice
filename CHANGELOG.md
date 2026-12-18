@@ -5,6 +5,7 @@ Changes players can see, newest first, in the [Keep a Changelog](https://keepach
 ## Unreleased
 
 ### Added
+- A + button for New game, just left of Settings. It always asks "Start a new game?" before starting over.
 - A check on pull requests that flags code changes without a CHANGELOG line (add the `no changelog` label for changes nobody will notice).
 
 ### Fixed
