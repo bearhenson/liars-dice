@@ -13,7 +13,7 @@ Each player's phone is their own dice and cup. There is no shared table, server 
 | Engine | `src/engine/game.js`, `src/engine/table.js` | Pure: your dice count, max dice, start, roll, cover, lose a challenge, restore a save; and the table: players, names, who lost and won each round, round, dice in play, who starts. No DOM, no storage, and randomness only through an `rng` parameter, so tests can repeat a roll |
 | Pure helpers | `src/ui/physics.js`, `src/ui/shake.js`, `src/ui/colors.js` | Dice physics, turning phone motion into start / rattle / pour, and the dice colors. No DOM, so they're tested too |
 | Drawing and sound | `src/ui/table.js`, `src/ui/cups.js`, `src/ui/sound.js` | The 3D dice table, the SVG party cup, and Web Audio sounds made as they play |
-| App | `src/ui/app.js`, `index.html`, `styles.css` | Screens, buttons and the Menu; wires taps, flicks and shakes to the engine and saves to `localStorage` |
+| App | `src/ui/app.js`, `index.html`, `styles.css` | Screens, buttons and Settings; wires taps, flicks and shakes to the engine and saves to `localStorage` |
 | Offline shell | `sw.js`, `manifest.webmanifest`, `icons/` | The service worker caches every file in `FILES` under the name in `CACHE`; the manifest makes it a home-screen app |
 
 ## A roll, start to finish

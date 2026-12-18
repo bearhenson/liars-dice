@@ -9,6 +9,12 @@ Changes players can see, newest first, in the [Keep a Changelog](https://keepach
 
 ### Fixed
 - Players now sit right next to Dice each before the game, with the names just below. On the table, Players and names lets you set them until the first die is lost (handy for a game that was already going), and fix names any time.
+- Pick 1 to 10 dice each right on the start screen (5 by default); the Max dice setting is gone.
+- One roll per round: after you roll, Roll, the flick and shake wait until the round ends on the table.
+- Tap your dice after a roll to cover them.
+
+### Changed
+- The ⋯ button is now a gear, and the sheet it opens is called Settings.
 
 ## 1.3: The table (2026-12-18)
 

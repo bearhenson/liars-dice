@@ -26,6 +26,7 @@ export function createTable({ players = DEFAULT_PLAYERS, dice = 5, names = [] } 
     names: Array.from({ length: n }, (_, i) => (i === 0 ? '' : cleanName(names[i]))),
     lost: [], // the seat that lost each round, in order
     won: [], // the seat that won each round
+    rolled: 0, // the round you last rolled in (one roll per round)
   };
 }
 
@@ -64,11 +65,16 @@ export function endRound(t, loser, won) {
   return { ...t, lost: [...t.lost, loser], won: [...t.won, won] };
 }
 
-// Take back the last round (a mis-tap).
+// Take back the last round (a mis-tap). If you'd already rolled, you stay rolled for that round.
 export function undoRound(t) {
   if (!t.lost.length) return t;
-  return { ...t, lost: t.lost.slice(0, -1), won: t.won.slice(0, -1) };
+  const u = { ...t, lost: t.lost.slice(0, -1), won: t.won.slice(0, -1) };
+  return { ...u, rolled: Math.min(t.rolled || 0, round(u)) };
 }
+
+// One roll per round: you can roll again only once the round has ended (someone lost a die).
+export const canRoll = (t) => !isOver(t) && (t.rolled || 0) < round(t);
+export const markRolled = (t) => ({ ...t, rolled: round(t) });
 
 // The same players and names, everyone back to full dice.
 export const restart = (t, dice = t.dice) => createTable({ players: t.players, dice, names: t.names });
@@ -84,5 +90,6 @@ export function restoreTable(saved) {
     if (next === t) break; // stop at the first round that doesn't make sense
     t = next;
   }
-  return t;
+  const rolled = Math.round(Number(saved.rolled) || 0);
+  return { ...t, rolled: Math.max(0, Math.min(rolled, round(t))) };
 }
