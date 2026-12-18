@@ -6,7 +6,7 @@ Date: 2026-12-18 · Status: Accepted
 Players want to know how many dice are still in play around the table, and who has how many, to judge bids. Each phone only knows its own dice (0001), and there is no server to share the count.
 
 ## Decision
-Each phone keeps its own copy of the table, entered by hand. Before the game you set the number of players (2 to 10, including you) and, optionally, their names going clockwise from your left. At the end of each round you tap who lost and who won. We follow the family's rules: every round ends with exactly one die lost, the winner of the challenge starts the next round, and play goes clockwise. Everyone starts with the same number of dice.
+Each phone keeps its own copy of the table, entered by hand. Before the game you set the number of players (2 to 10, including you) and, optionally, their names going clockwise from your left, and pick who starts round 1 (you unless you pick someone else). At the end of each round you tap who lost and who won. We follow the family's rules: every round ends with exactly one die lost, the winner of the challenge starts the next round, and play goes clockwise. Everyone starts with the same number of dice.
 
 ## Consequences
 - Still no server or network, so it works offline for free.

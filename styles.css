@@ -431,3 +431,11 @@ div.row-btn.colors { display: block; padding: 10px 14px 12px; }
 .log span { padding: 4px 10px; border-radius: 12px; background: rgba(255,255,255,.1); color: #d9d3f5; font-size: .82rem; font-weight: 800; }
 .below .ghost { margin-top: 0; }
 @media (max-width: 360px) { .seat { width: 64px; } .seat .who { max-width: 64px; } }
+
+/* Who starts round 1: one chip per player. */
+.first-pick { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.first-pick button {
+  min-height: 44px; padding: 0 14px; border-radius: 22px; border: 2px solid var(--line); background: #fff;
+  color: var(--ink); font-weight: 800; font-size: 1rem; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.first-pick button[aria-checked="true"] { background: var(--sun); border-color: var(--sun-deep); color: var(--sun-ink); }

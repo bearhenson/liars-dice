@@ -7,7 +7,7 @@ import {
 } from '../engine/game.js';
 import {
   createTable, restoreTable, seatName, total, inPlay, round, counts, isOver, winner, starter,
-  opponents, endRound, undoRound, canRoll, markRolled, MIN_PLAYERS, MAX_PLAYERS, DEFAULT_PLAYERS, MAX_NAME,
+  opponents, endRound, undoRound, canRoll, markRolled, setFirst, MIN_PLAYERS, MAX_PLAYERS, DEFAULT_PLAYERS, MAX_NAME,
 } from '../engine/table.js';
 import { DiceTable } from './table.js';
 import { DICE, COLOR_ORDER } from './colors.js';
@@ -29,6 +29,7 @@ const save = (k, v) => { try { v == null ? localStorage.removeItem(k) : localSto
 const settings = { muted: false, calm: false, autoCover: false, maxDice: DEFAULT_DICE, diceColor: 'white', cupColor: 'red', shake: 'off', players: DEFAULT_PLAYERS, names: [], ...load(SETTINGS_KEY) };
 settings.players = Math.min(MAX_PLAYERS, Math.max(MIN_PLAYERS, Math.round(Number(settings.players)) || DEFAULT_PLAYERS));
 if (!Array.isArray(settings.names)) settings.names = [];
+settings.first = Number.isInteger(settings.first) && settings.first < settings.players ? settings.first : 0;
 if (!DICE[settings.diceColor]) settings.diceColor = 'white';
 if (!CUPS[settings.cupColor]) settings.cupColor = 'red';
 // The little dice above the table use the dice color too.
@@ -117,6 +118,7 @@ function side() {
         </div>
         <p class="note">Including you: <b>${settings.players * game.count} dice</b> on the table. Up to ${MAX_MAX_DICE} dice each. Once the game starts you can only lose dice.</p>
         ${namesEditor(settings.players, settings.names)}
+        ${whoStarts(settings.players, settings.names, settings.first)}
       </section>
       <button class="cta" data-action="start" ${ui.busy ? 'disabled' : ''}>Start game and roll 🎲</button>`;
   }
@@ -160,6 +162,15 @@ function namesEditor(n, names) {
       const where = n === 2 ? 'Across' : i === 1 ? 'Your left' : i === n - 1 ? 'Your right' : 'Next';
       return `<label class="name-row"><span>${where}</span><input data-seat="${i}" value="${esc(names[i] ?? '')}" placeholder="Player ${i + 1}" maxlength="${MAX_NAME}" autocomplete="off" autocapitalize="words" enterkeyhint="next"></label>`;
     }).join('')}</div>`;
+}
+
+// Who starts round 1: picked before the game (after that, the winner of each round starts).
+function whoStarts(n, names, first) {
+  const label = (i) => (i === 0 ? 'You' : esc(names[i] || `Player ${i + 1}`));
+  return `
+    <h3>Who starts round 1?</h3>
+    <div class="first-pick" role="radiogroup" aria-label="Who starts round 1">${Array.from({ length: n }, (_, i) =>
+      `<button role="radio" aria-checked="${i === first}" data-action="first" data-first="${i}">${label(i)}</button>`).join('')}</div>`;
 }
 
 // Who did the loser lose to? Always one of the two players next to them, so it's one tap.
@@ -220,7 +231,7 @@ function tableView() {
       </div>
       <div class="below">
         ${picked ? whoWon(ui.pick, `${ui.pick === 0 ? 'You' : name(ui.pick)} lost round ${round(tbl)}. Who won?`) : ''}
-        ${!picked && !over ? `<p class="t-hint"><b>${first < 0 ? 'Round 1: pick who starts' : first === 0 ? 'You start' : `${name(first)} starts`}</b>, then clockwise.
+        ${!picked && !over ? `<p class="t-hint"><b>${first === 0 ? 'You start' : `${name(first)} starts`}</b>, then clockwise.
           End of a round? Tap whoever lost a die. Every phone should say Round ${round(tbl)}, ${inPlay(tbl)} dice.</p>` : ''}
         ${over ? '<button class="cta" data-action="playagain">Play again</button>' : ''}
         ${tbl.lost.length ? `<div class="log" aria-label="Who lost each round">${tbl.lost.map((s, k) => `<span>R${k + 1} ${name(s)}</span>`).join('')}</div>` : ''}
@@ -231,6 +242,7 @@ function tableView() {
             ${playersStepper(tbl.players, !tbl.lost.length)}
             <p class="note">${tbl.lost.length ? 'The number of players is set once a die has been lost. Start a New game (Settings) to change it.' : `Including you: <b>${total(tbl)} dice</b> on the table.`}</p>
             ${namesEditor(tbl.players, tbl.names)}
+            ${tbl.lost.length ? '' : whoStarts(tbl.players, tbl.names, tbl.first)}
           </div>
         </details>
         <button class="ghost" data-action="undoround" ${tbl.lost.length ? '' : 'disabled'}>${tbl.lost.length ? `Undo: give ${last === 0 ? 'your' : `${name(last)}’s`} die back` : 'Undo'}</button>
@@ -346,7 +358,7 @@ const actions = {
   start: () => {
     if (game.started) return;
     setGame(startGame(game));
-    setTable(createTable({ players: settings.players, dice: game.count, names: settings.names }));
+    setTable(createTable({ players: settings.players, dice: game.count, names: settings.names, first: settings.first }));
     ui.editOpen = undefined;
     return actions.roll();
   },
@@ -412,6 +424,11 @@ const actions = {
   },
   playagain: () => { ui.confirmNew = true; ui.view = 'dice'; return actions.newgame(); },
   toggleedit: (el) => { ui.editOpen = !el.parentElement.open; },
+  first: (el) => {
+    const i = Number(el.dataset.first);
+    if (game.started) { if (!tbl || tbl.lost.length) return; setTable(setFirst(tbl, i)); }
+    settings.first = i; saveSettings(); playTap(); update(); renderMenu();
+  },
   pplus: () => setPlayers(1),
   pminus: () => setPlayers(-1),
   menu: () => { ui.menu = true; ui.confirmNew = false; renderMenu(); },
@@ -460,8 +477,9 @@ function setPlayers(step) {
   const now = game.started ? tbl?.players : settings.players;
   if (!now || (game.started && tbl.lost.length)) return;
   settings.players = Math.min(MAX_PLAYERS, Math.max(MIN_PLAYERS, now + step));
+  if (settings.first >= settings.players) settings.first = 0;
   saveSettings(); playTap();
-  if (game.started) setTable(createTable({ players: settings.players, dice: tbl.dice, names: settings.names }));
+  if (game.started) setTable(createTable({ players: settings.players, dice: tbl.dice, names: settings.names, first: Math.min(tbl.first, settings.players - 1) }));
   update(); renderMenu();
 }
 
@@ -486,6 +504,7 @@ document.addEventListener('input', (e) => {
   const v = e.target.value.slice(0, MAX_NAME);
   settings.names[seat] = v;
   saveSettings();
+  for (const chip of document.querySelectorAll(`[data-first="${seat}"]`)) chip.textContent = v.trim() || `Player ${seat + 1}`;
   if (game.started && tbl && seat < tbl.players) {
     // Rename on the table too, without redrawing the form you're typing in.
     setTable({ ...tbl, names: tbl.names.map((n, i) => (i === seat ? v.replace(/\s+/g, ' ').trim() : n)) });
