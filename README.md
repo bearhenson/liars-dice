@@ -10,7 +10,9 @@ On iPhone or iPad, open the link in Safari, tap **Share**, then **Add to Home Sc
 
 ## Features
 - **Pick your number of dice before the game.** Use − and + (from 1 up to the Max dice setting). Everyone usually starts with 5.
-- **Once the game starts you can only lose dice.** Lost a challenge? Tap **Put a die in (−1)**, then tap again to confirm, so a mis-tap never costs you a die. One die hops off the table. Lose them all and you're out.
+- **Players at the table.** Before the game, set how many are playing (2 to 10, including you) and, if you like, type their names going clockwise: first the person on your left, last the person on your right. Blank names show as "Player 2" and so on.
+- **Once the game starts you can only lose dice.** Lost a challenge? Tap **Put a die in (−1)**, then tap who won (one of the two players next to you), so a mis-tap never costs you a die. One die hops off the table. Lose them all and you're out.
+- **The table: everyone's dice.** The **Round** strip above your dice shows the round and how many dice are left around the table; tap it to see everyone in a circle with their dice over their heads and the totals in the middle. When a round ends, tap whoever lost and then who won: their die comes off, the round goes up, and the winner is marked **Starts** (play goes clockwise). Losing your own die on either screen counts once on both. **Undo** takes back the last round. Players with no dice are greyed out, and the last player with dice wins. Every round loses exactly one die, so the round is always dice lost + 1: call out "Round 5, 21 dice" now and then to check every phone agrees.
 - **Max dice** setting in the Menu (1 to 10, default 5). It's locked while a game is on.
 - **Pick your colors** in the Menu: dice and cup each come in red, blue, green, orange, black, white and purple. The pips are black or white, whichever is easiest to read on that color. The little dice above the table match your dice.
 - **Real 3D dice with physics**, from Pass & Roll: the cup rises, rattles and tips, and the dice pour out, tumble, bounce off the walls and knock into each other, each one its own way. Clacking dice sounds.
@@ -27,7 +29,7 @@ On iPhone or iPad, open the link in Safari, tap **Share**, then **Add to Home Sc
 ## Run it on your computer
 ```
 npm start      # then open http://localhost:8000
-npm test       # check the dice rules, dice physics, shake detection and that pips are readable on every color
+npm test       # check the dice rules, the table rules, dice physics, shake detection and that pips are readable on every color
 ```
 Nothing to install beyond Node.js and Python 3.
 

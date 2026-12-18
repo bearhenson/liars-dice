@@ -337,3 +337,89 @@ div.row-btn.colors { display: block; padding: 10px 14px 12px; }
 .swatch-die i.off { visibility: hidden; }
 .swatch-cup { display: block; width: 70%; height: 80%; }
 .swatch-cup .cup-svg { width: 100%; height: 100%; }
+
+/* ------------------------------------------------------------ the table: everyone's dice */
+/* Setup: players and their names, going clockwise from your left. */
+.panel.players { margin-top: 14px; }
+.panel h3 { font-size: 1.05rem; font-weight: 900; margin: 16px 0 0; }
+.panel h3 small { font-weight: 700; color: var(--muted); font-size: .85rem; }
+.note.left { text-align: left; margin-top: 2px; }
+.names { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-top: 10px; }
+.name-row { display: flex; align-items: center; gap: 10px; }
+.name-row span { flex: 0 0 5.2em; font-weight: 800; color: var(--muted); font-size: .9rem; }
+.name-row input {
+  flex: 1; width: 100%; min-width: 0; min-height: 46px; padding: 0 14px; border-radius: 14px; border: 2px solid var(--line);
+  background: #fff; color: var(--ink); font: inherit; font-size: 1.05rem; font-weight: 800;
+}
+.name-row input:focus { outline: none; border-color: var(--sun-deep); }
+
+/* The strip above your dice: the round and the dice left around the table. */
+.strip {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 54px; margin: 0 0 8px; padding: 6px 12px 6px 10px;
+  border-radius: 18px; border: 2px solid rgba(255,255,255,.16); background: rgba(255,255,255,.08); color: #fff; text-align: left;
+}
+.strip:active { transform: scale(.98); }
+.strip .tag { flex: none; padding: 4px 10px; border-radius: 10px; background: var(--sun); color: var(--sun-ink); font-weight: 900; font-size: .95rem; }
+.strip .what { flex: 1; min-width: 0; font-weight: 800; font-size: 1rem; }
+.strip .what b { font-size: 1.15rem; }
+.strip .dim { color: #c9c2ea; font-weight: 700; }
+.strip .chev { color: #fff; }
+
+/* Who won: the two players next to the loser, one tap each. */
+.who-won { background: var(--paper); color: var(--ink); border-radius: 22px; padding: 14px; margin-top: 12px; box-shadow: 0 14px 30px rgba(6, 4, 30, .45); animation: nudge .3s var(--spring); }
+.who-won h2 { font-size: 1.1rem; font-weight: 900; margin: 0 0 10px; text-align: center; }
+.who-btns { display: flex; gap: 10px; }
+.who-btns .cta { flex: 1; min-width: 0; min-height: 54px; padding: 10px; font-size: 1.05rem; overflow-wrap: anywhere; }
+.who-won .text-btn { margin-top: 6px; }
+
+/* The table view: a circle of players with their dice over their heads. */
+.tview {
+  position: fixed; inset: 0; overflow-y: auto; color: #fff;
+  padding: calc(12px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  background: radial-gradient(120% 55% at 50% -8%, #463b8a 0%, transparent 60%), linear-gradient(var(--night-1), var(--night-2) 60%, var(--night-3));
+}
+.tview.enter { animation: fade-in .2s; }
+.tview > * { max-width: 520px; margin-left: auto; margin-right: auto; }
+.tview .top { position: relative; justify-content: center; min-height: 48px; }
+.tview .top h2 { font-size: 1.4rem; font-weight: 900; }
+.pill {
+  position: absolute; left: 0; min-height: 44px; padding: 0 16px 0 12px; border-radius: 22px; border: 0;
+  background: rgba(255,255,255,.12); color: #fff; font-weight: 800; font-size: 1rem;
+}
+.ring { position: relative; width: min(100%, 400px, 52dvh); aspect-ratio: 1; margin: 6px auto 0; }
+.hub {
+  position: absolute; left: 27%; top: 27%; width: 46%; height: 46%; border-radius: 50%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 6%;
+  background: radial-gradient(110% 90% at 50% 25%, var(--felt-1), var(--felt-2) 75%);
+  box-shadow: inset 0 0 0 6px var(--wood-2), inset 0 0 0 9px var(--wood-1), inset 0 8px 20px rgba(0,0,0,.45), 0 12px 26px rgba(0,0,0,.4);
+}
+.hub small { font-size: .95rem; font-weight: 800; color: #ffe08a; }
+.hub strong { font-size: clamp(2.4rem, 13vw, 3.4rem); font-weight: 900; line-height: 1; }
+.hub strong.win { font-size: 1.5rem; line-height: 1.15; margin: 4px 0; overflow-wrap: anywhere; }
+.hub span { font-size: .9rem; font-weight: 800; color: #dff5ec; }
+.hub em { font-style: normal; font-size: .82rem; font-weight: 700; color: #bfe6d7; margin-top: 2px; }
+.seat {
+  position: absolute; transform: translate(-50%, -50%); width: 76px; padding: 2px 0; border: 0; background: none; color: #fff;
+  display: flex; flex-direction: column; align-items: center; gap: 1px; border-radius: 16px;
+}
+.seat .count {
+  min-width: 30px; height: 30px; padding: 0 7px; border-radius: 15px; display: inline-flex; align-items: center; justify-content: center;
+  background: var(--paper); color: var(--ink); font-size: 1.05rem; font-weight: 900; box-shadow: 0 2px 0 rgba(0,0,0,.25);
+}
+.seat .person { width: 38px; height: 38px; fill: var(--ivory); padding: 2px; border-radius: 50%; }
+.seat.me .person { fill: var(--you); background: rgba(255,255,255,.16); stroke: rgba(255,255,255,.7); stroke-width: 1.2; }
+.seat .who { max-width: 76px; font-size: .82rem; font-weight: 800; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.seat .starts { position: absolute; top: -10px; right: -4px; padding: 1px 6px; border-radius: 8px; background: var(--sun); color: var(--sun-ink); font-size: .7rem; font-weight: 900; }
+.seat.picked .count { background: var(--sun); color: var(--sun-ink); }
+.seat.picked .person { box-shadow: 0 0 0 3px var(--sun); }
+.seat.out { opacity: .5; cursor: default; }
+.seat.out .count { background: rgba(255,255,255,.15); color: #d9d3f5; font-size: .75rem; box-shadow: none; }
+.seat.out .person { fill: #8a84a8; }
+.seat:disabled:not(.out) { cursor: default; }
+.below { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+.t-hint { text-align: center; color: #d9d3f5; font-weight: 700; line-height: 1.4; padding: 0 6px; }
+.t-hint b { color: #fff; }
+.log { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.log span { padding: 4px 10px; border-radius: 12px; background: rgba(255,255,255,.1); color: #d9d3f5; font-size: .82rem; font-weight: 800; }
+.below .ghost { margin-top: 0; }
+@media (max-width: 360px) { .seat { width: 64px; } .seat .who { max-width: 64px; } }

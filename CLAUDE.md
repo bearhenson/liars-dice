@@ -27,7 +27,8 @@ Family members of different skill levels build this with Claude Code, and many a
 - `src/ui/physics.js`: dice physics, copied from Pass & Roll; tested in `tests/physics.test.js`
 - `src/ui/sound.js`: Web Audio sound effects (dice from Pass & Roll, plus cup thump, lift and lose sounds)
 - `src/engine/game.js`: your dice: count, max, start, roll, cover, lose a challenge, restore a save
-- `tests/`: engine, physics, shake and color tests (pips must have at least 4.5:1 contrast on every dice color)
+- `src/engine/table.js`: the whole table, kept by hand: players and names (seat 0 is you, then clockwise), who lost and won each round, round number, dice in play, who starts, undo (tested in `tests/table.test.js`)
+- `tests/`: engine, table, physics, shake and color tests (pips must have at least 4.5:1 contrast on every dice color)
 - `sw.js`, `manifest.webmanifest`, `icons/`: offline support and the home screen app
 
 ## Workflow
