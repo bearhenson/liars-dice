@@ -18,9 +18,12 @@ const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const cleanName = (s) => (typeof s === 'string' ? s.replace(/\s+/g, ' ').trim().slice(0, MAX_NAME) : '');
 
 // names: one per seat; seat 0 (you) is ignored. Blank names show as "Player 2" and so on.
-export function createTable({ players = DEFAULT_PLAYERS, dice = 5, names = [] } = {}) {
+// first: the seat that starts round 1 (0 is you).
+export function createTable({ players = DEFAULT_PLAYERS, dice = 5, names = [], first = 0 } = {}) {
   const n = clamp(Math.round(Number(players) || DEFAULT_PLAYERS), MIN_PLAYERS, MAX_PLAYERS);
+  const f = Math.round(Number(first));
   return {
+    first: f >= 0 && f < n ? f : 0,
     players: n,
     dice: clamp(Math.round(Number(dice) || 1), 1, 10),
     names: Array.from({ length: n }, (_, i) => (i === 0 ? '' : cleanName(names[i]))),
@@ -39,8 +42,11 @@ export const playersLeft = (t) => counts(t).filter((c) => c > 0).length;
 export const isOver = (t) => playersLeft(t) <= 1;
 export const winner = (t) => (isOver(t) ? counts(t).findIndex((c) => c > 0) : -1);
 
-// Who starts this round: the winner of the last one. -1 in round 1 (the table decides).
-export const starter = (t) => (t.won.length && !isOver(t) ? t.won[t.won.length - 1] : -1);
+// Who starts this round: the winner of the last one, or in round 1 the player picked before the game.
+export const starter = (t) => (isOver(t) ? -1 : t.won.length ? t.won[t.won.length - 1] : t.first ?? 0);
+
+// Change who starts round 1. Only before the first die is lost.
+export const setFirst = (t, seat) => (t.lost.length || !(seat >= 0 && seat < t.players) ? t : { ...t, first: seat });
 
 // The next seat with dice going one way round (+1 clockwise, -1 the other way), skipping anyone out.
 function nextIn(t, seat, dir) {
@@ -77,12 +83,12 @@ export const canRoll = (t) => !isOver(t) && (t.rolled || 0) < round(t);
 export const markRolled = (t) => ({ ...t, rolled: round(t) });
 
 // The same players and names, everyone back to full dice.
-export const restart = (t, dice = t.dice) => createTable({ players: t.players, dice, names: t.names });
+export const restart = (t, dice = t.dice) => createTable({ players: t.players, dice, names: t.names, first: t.first });
 
 // A saved table from storage, checked so a damaged save can't break the app.
 export function restoreTable(saved) {
   if (!saved || typeof saved !== 'object') return null;
-  let t = createTable({ players: saved.players, dice: saved.dice, names: Array.isArray(saved.names) ? saved.names : [] });
+  let t = createTable({ players: saved.players, dice: saved.dice, names: Array.isArray(saved.names) ? saved.names : [], first: saved.first });
   const lost = Array.isArray(saved.lost) ? saved.lost : [];
   const won = Array.isArray(saved.won) ? saved.won : [];
   for (let k = 0; k < lost.length; k++) {

@@ -12,6 +12,7 @@ Changes players can see, newest first, in the [Keep a Changelog](https://keepach
 - Pick 1 to 10 dice each right on the start screen (5 by default); the Max dice setting is gone.
 - One roll per round: after you roll, Roll, the flick and shake wait until the round ends on the table.
 - Tap your dice after a roll to cover them.
+- Pick who starts round 1, on the start screen or on the table before the first die is lost. After that, the winner of each round starts.
 
 ### Changed
 - The ⋯ button is now a gear, and the sheet it opens is called Settings.

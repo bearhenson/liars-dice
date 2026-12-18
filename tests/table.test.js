@@ -2,17 +2,17 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   createTable, seatName, total, inPlay, round, counts, playersLeft, isOver, winner, starter,
-  opponents, endRound, undoRound, restart, restoreTable, canRoll, markRolled, MAX_PLAYERS,
+  opponents, endRound, undoRound, restart, restoreTable, canRoll, markRolled, setFirst, MAX_PLAYERS,
 } from '../src/engine/table.js';
 import { createGame, startGame, loseChallenge, undoLoseChallenge } from '../src/engine/game.js';
 
-test('a new table: everyone starts with the same dice, round 1, nobody starts yet', () => {
+test('a new table: everyone starts with the same dice, round 1, and you start unless someone else is picked', () => {
   const t = createTable({ players: 5, dice: 5 });
   assert.equal(total(t), 25);
   assert.equal(inPlay(t), 25);
   assert.equal(round(t), 1);
   assert.deepEqual(counts(t), [5, 5, 5, 5, 5]);
-  assert.equal(starter(t), -1);
+  assert.equal(starter(t), 0);
   assert.equal(isOver(t), false);
 });
 
@@ -127,4 +127,20 @@ test('no rolling once the game is over', () => {
   let t = createTable({ players: 2, dice: 1 });
   t = endRound(t, 1, 0);
   assert.equal(canRoll(t), false);
+});
+
+test('pick who starts round 1; after that the winner starts', () => {
+  let t = createTable({ players: 4, first: 2 });
+  assert.equal(starter(t), 2);
+  t = setFirst(t, 3);
+  assert.equal(starter(t), 3);
+  assert.equal(setFirst(t, 9), t, 'no such seat');
+  assert.equal(createTable({ players: 3, first: 7 }).first, 0, 'out of range falls back to you');
+  t = endRound(t, 0, 1);
+  assert.equal(starter(t), 1, 'the winner starts round 2');
+  assert.equal(setFirst(t, 2), t, 'locked once a die is lost');
+  t = undoRound(t);
+  assert.equal(starter(t), 3, 'undo goes back to the first starter');
+  assert.equal(restoreTable(JSON.parse(JSON.stringify(t))).first, 3);
+  assert.equal(restart(t).first, 3, 'a new game keeps who you picked');
 });
