@@ -3,11 +3,11 @@
 
 import {
   createGame, addDie, removeDie, setMaxDice, startGame, roll, setCovered, loseChallenge, undoLoseChallenge, newGame, restore,
-  canAdd, canRemove, isOut, MIN_MAX_DICE, MAX_MAX_DICE, DEFAULT_DICE,
+  canAdd, canRemove, isOut, MAX_MAX_DICE, DEFAULT_DICE,
 } from '../engine/game.js';
 import {
   createTable, restoreTable, seatName, total, inPlay, round, counts, isOver, winner, starter,
-  opponents, endRound, undoRound, MIN_PLAYERS, MAX_PLAYERS, DEFAULT_PLAYERS, MAX_NAME,
+  opponents, endRound, undoRound, canRoll, markRolled, MIN_PLAYERS, MAX_PLAYERS, DEFAULT_PLAYERS, MAX_NAME,
 } from '../engine/table.js';
 import { DiceTable } from './table.js';
 import { DICE, COLOR_ORDER } from './colors.js';
@@ -53,6 +53,8 @@ let confirmTimer = null;
 
 const setGame = (g) => { game = g; save(SAVE_KEY, g); };
 const setTable = (t) => { tbl = t; save(TABLE_KEY, t); };
+// One roll per round: after you roll, rolling waits until the round ends (someone loses a die).
+const rollLocked = () => game.started && !!tbl && !canRoll(tbl);
 const saveSettings = () => save(SETTINGS_KEY, settings);
 
 // ================================================================== drawing
@@ -63,7 +65,9 @@ function skeleton() {
     <div class="game">
       <header class="top">
         <h1 class="wordmark">Liar's <em>?</em> Dice</h1>
-        <button class="round-btn" data-action="menu" aria-label="Menu"><span></span><span></span><span></span></button>
+        <button class="round-btn gear" data-action="menu" aria-label="Settings">
+          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
       </header>
       <div class="table-col">
         <div id="strip"></div>
@@ -86,38 +90,33 @@ function hint() {
   if (ui.shaking) return 'Keep shaking… stop to pour them out!';
   if (ui.busy) return '';
   if (ui.peeking) return 'Peeking… let go to cover them again.';
+  const how = settings.shake !== 'off' ? 'Shake your phone to roll, or tap Roll.' : 'Tap Roll, or flick the table upward.';
+  if (game.rolls === 0) return how;
+  if (!rollLocked()) return `Round ${tbl ? round(tbl) : ''}: time to roll! ${how}`.replace(' :', ':');
   if (game.covered) return 'Hidden. Tap the cup to lift it, or hold to peek.';
-  if (game.rolls === 0) return settings.shake !== 'off' ? 'Shake your phone to roll, or tap Roll.' : 'Tap Roll, or flick the table upward.';
-  return 'Cover your dice before anyone sees them!';
+  return 'Tap your dice to cover them before anyone sees!';
 }
 
 function side() {
   if (!game.started) {
     return `
-      <section class="panel">
-        <h2>How many dice?</h2>
-        <div class="stepper">
-          <button data-action="minus" aria-label="One less die" ${canRemove(game) ? '' : 'disabled'}>−</button>
-          <output aria-live="polite">${game.count}</output>
-          <button data-action="plus" aria-label="One more die" ${canAdd(game) ? '' : 'disabled'}>+</button>
+      <section class="panel setup">
+        <div class="pair">
+          <div>
+            <h2>Dice each</h2>
+            <div class="stepper small">
+              <button data-action="minus" aria-label="One less die" ${canRemove(game) ? '' : 'disabled'}>−</button>
+              <output aria-live="polite">${game.count}</output>
+              <button data-action="plus" aria-label="One more die" ${game.count < MAX_MAX_DICE ? '' : 'disabled'}>+</button>
+            </div>
+          </div>
+          <div>
+            <h2>Players</h2>
+            ${playersStepper(settings.players, true)}
+          </div>
         </div>
-        <p class="note">Each. Up to ${plural(game.maxDice, 'die', 'dice')} (change Max dice in the Menu). Once the game starts you can only lose dice.</p>
-      </section>
-      <section class="panel players">
-        <h2>Players at the table</h2>
-        <div class="stepper">
-          <button data-action="pminus" aria-label="One less player" ${settings.players > MIN_PLAYERS ? '' : 'disabled'}>−</button>
-          <output aria-live="polite">${settings.players}</output>
-          <button data-action="pplus" aria-label="One more player" ${settings.players < MAX_PLAYERS ? '' : 'disabled'}>+</button>
-        </div>
-        <p class="note">Including you: <b>${settings.players * game.count} dice</b> on the table.</p>
-        <h3>Names, going clockwise <small>(optional)</small></h3>
-        <p class="note left">Start with the person on your left and end with the person on your right.</p>
-        <div class="names">${Array.from({ length: settings.players - 1 }, (_, k) => {
-          const i = k + 1;
-          const where = settings.players === 2 ? 'Across' : i === 1 ? 'Your left' : i === settings.players - 1 ? 'Your right' : 'Next';
-          return `<label class="name-row"><span>${where}</span><input data-seat="${i}" value="${esc(settings.names[i] ?? '')}" placeholder="Player ${i + 1}" maxlength="${MAX_NAME}" autocomplete="off" autocapitalize="words" enterkeyhint="next"></label>`;
-        }).join('')}</div>
+        <p class="note">Including you: <b>${settings.players * game.count} dice</b> on the table. Up to ${MAX_MAX_DICE} dice each. Once the game starts you can only lose dice.</p>
+        ${namesEditor(settings.players, settings.names)}
       </section>
       <button class="cta" data-action="start" ${ui.busy ? 'disabled' : ''}>Start game and roll 🎲</button>`;
   }
@@ -133,7 +132,7 @@ function side() {
   const lidLabel = game.covered ? 'Lift cup' : 'Cover';
   return `
     <div class="controls">
-      <button class="cta roll" data-action="roll" ${ui.busy ? 'disabled' : ''}>🎲 Roll</button>
+      <button class="cta roll" data-action="roll" ${ui.busy || rollLocked() ? 'disabled' : ''}>🎲 ${rollLocked() ? 'Rolled' : 'Roll'}</button>
       <button class="cta cup-btn${game.covered ? ' lifted' : ''}" data-action="cup" ${ui.busy ? 'disabled' : ''}>${lidLabel}</button>
     </div>
     ${ui.confirmLose ? whoWon(0, 'Who won? They start the next round.') : `
@@ -142,6 +141,26 @@ function side() {
 
 const esc = (v) => String(v).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const name = (i) => esc(seatName(tbl, i));
+
+function playersStepper(n, enabled) {
+  return `<div class="stepper small">
+    <button data-action="pminus" aria-label="One less player" ${enabled && n > MIN_PLAYERS ? '' : 'disabled'}>−</button>
+    <output aria-live="polite">${n}</output>
+    <button data-action="pplus" aria-label="One more player" ${enabled && n < MAX_PLAYERS ? '' : 'disabled'}>+</button>
+  </div>`;
+}
+
+// Names, going clockwise: seat 1 is the person on your left, the last seat the person on your right.
+function namesEditor(n, names) {
+  return `
+    <h3>Names, going clockwise <small>(optional)</small></h3>
+    <p class="note left">Start with the person on your left and end with the person on your right.</p>
+    <div class="names">${Array.from({ length: n - 1 }, (_, k) => {
+      const i = k + 1;
+      const where = n === 2 ? 'Across' : i === 1 ? 'Your left' : i === n - 1 ? 'Your right' : 'Next';
+      return `<label class="name-row"><span>${where}</span><input data-seat="${i}" value="${esc(names[i] ?? '')}" placeholder="Player ${i + 1}" maxlength="${MAX_NAME}" autocomplete="off" autocapitalize="words" enterkeyhint="next"></label>`;
+    }).join('')}</div>`;
+}
 
 // Who did the loser lose to? Always one of the two players next to them, so it's one tap.
 // Choosing also confirms, so a mis-tap on "lost" never costs a die by itself.
@@ -205,6 +224,15 @@ function tableView() {
           End of a round? Tap whoever lost a die. Every phone should say Round ${round(tbl)}, ${inPlay(tbl)} dice.</p>` : ''}
         ${over ? '<button class="cta" data-action="playagain">Play again</button>' : ''}
         ${tbl.lost.length ? `<div class="log" aria-label="Who lost each round">${tbl.lost.map((s, k) => `<span>R${k + 1} ${name(s)}</span>`).join('')}</div>` : ''}
+        <details class="edit-players"${ui.editOpen ?? !tbl.lost.length ? ' open' : ''}>
+          <summary class="ghost" data-action="toggleedit">Players and names</summary>
+          <div class="panel">
+            <h2>Players</h2>
+            ${playersStepper(tbl.players, !tbl.lost.length)}
+            <p class="note">${tbl.lost.length ? 'The number of players is set once a die has been lost. Start a New game (Settings) to change it.' : `Including you: <b>${total(tbl)} dice</b> on the table.`}</p>
+            ${namesEditor(tbl.players, tbl.names)}
+          </div>
+        </details>
         <button class="ghost" data-action="undoround" ${tbl.lost.length ? '' : 'disabled'}>${tbl.lost.length ? `Undo: give ${last === 0 ? 'your' : `${name(last)}’s`} die back` : 'Undo'}</button>
       </div>
     </div>`;
@@ -220,6 +248,7 @@ function render() {
       cupColor: settings.cupColor,
       onHit: (s) => { playHit(s); if (s > 0.5) buzz(8); },
       onFlick: (power) => act('roll', power),
+      onTap: () => { if (game.started && !game.covered && !isOut(game)) act('cup'); }, // tap the dice to cover them
       onLid: () => act('cup'),
       onPeek: (on) => { ui.peeking = on; if (on) playTap(); update(); },
     });
@@ -244,17 +273,9 @@ function renderMenu() {
   const locked = game.started;
   layer.innerHTML = `
     <div class="scrim" data-action="closemenu"></div>
-    <div class="sheet${layer.querySelector('.sheet') ? '' : ' enter'}" role="dialog" aria-label="Menu">
+    <div class="sheet${layer.querySelector('.sheet') ? '' : ' enter'}" role="dialog" aria-label="Settings">
       <div class="grabber"></div>
-      <h2>Menu</h2>
-      <div class="row-btn">
-        <span>🎲 Max dice<small>${locked ? 'Locked while a game is on.' : 'How many dice a game can start with.'}</small></span>
-        <span class="stepper small">
-          <button data-action="maxminus" aria-label="Lower max dice" ${locked || game.maxDice <= MIN_MAX_DICE ? 'disabled' : ''}>−</button>
-          <output>${game.maxDice}</output>
-          <button data-action="maxplus" aria-label="Raise max dice" ${locked || game.maxDice >= MAX_MAX_DICE ? 'disabled' : ''}>+</button>
-        </span>
-      </div>
+      <h2>Settings</h2>
       <div class="row-btn colors">
         <span>🎲 Dice color</span>
         <span class="swatches" role="radiogroup" aria-label="Dice color">${COLOR_ORDER.map((c) => `
@@ -309,26 +330,31 @@ async function animate(fn) {
 }
 
 const actions = {
+  // Before the game: 1 to 10 dice each. The game's max follows the count, and is remembered for the next game.
   plus: async () => {
-    if (!canAdd(game) || table.busy) return;
-    setGame(addDie(game)); playTap(); update();
+    if (game.started || game.count >= MAX_MAX_DICE || table.busy) return;
+    if (!canAdd(game)) setGame(setMaxDice(game, game.count + 1));
+    setGame(addDie(game)); rememberCount(); playTap(); update();
     await table.setCount(game.count, game.values);
   },
   minus: async () => {
     if (!canRemove(game) || game.started || table.busy) return;
-    setGame(removeDie(game)); playTap(); update();
+    setGame(removeDie(game)); setGame(setMaxDice(game, game.count)); rememberCount(); playTap(); update();
     await table.setCount(game.count, game.values);
+    table.setMaxDice(game.maxDice);
   },
   start: () => {
     if (game.started) return;
     setGame(startGame(game));
     setTable(createTable({ players: settings.players, dice: game.count, names: settings.names }));
+    ui.editOpen = undefined;
     return actions.roll();
   },
   roll: (power = 1) => {
-    if (!game.started || ui.busy || table.busy || isOut(game) || ui.menu || ui.view === 'table') return;
+    if (!game.started || ui.busy || table.busy || isOut(game) || ui.menu || ui.view === 'table' || rollLocked()) return;
     clearConfirm();
     setGame(roll(game));
+    if (tbl) setTable(markRolled(tbl));
     return animate(async () => {
       await table.roll(game.values, typeof power === 'number' ? power : 1);
       if (settings.autoCover) { await table.cover(); setGame(setCovered(game, true)); }
@@ -385,12 +411,11 @@ const actions = {
     ui.pick = null; playTap(); update(); renderMenu();
   },
   playagain: () => { ui.confirmNew = true; ui.view = 'dice'; return actions.newgame(); },
+  toggleedit: (el) => { ui.editOpen = !el.parentElement.open; },
   pplus: () => setPlayers(1),
   pminus: () => setPlayers(-1),
   menu: () => { ui.menu = true; ui.confirmNew = false; renderMenu(); },
   closemenu: () => { ui.menu = false; ui.confirmNew = false; renderMenu(); },
-  maxplus: () => changeMax(1),
-  maxminus: () => changeMax(-1),
   dicecolor: (el) => {
     settings.diceColor = el.dataset.v; saveSettings(); applyColors();
     table.setColors({ dice: settings.diceColor }); playTap(); update(); renderMenu();
@@ -417,7 +442,7 @@ const actions = {
     clearConfirm();
     ui.menu = false; ui.confirmNew = false; ui.view = 'dice'; ui.pick = null;
     setGame(newGame(game));
-    setTable(null);
+    setTable(null); ui.editOpen = undefined;
     table.setMaxDice(game.maxDice);
     table.sync(game.values, { covered: false });
     playTap();
@@ -425,22 +450,19 @@ const actions = {
   },
 };
 
-function changeMax(step) {
-  if (game.started) return;
-  setGame(setMaxDice(game, game.maxDice + step));
-  // Raising the max also gives you that many dice: everyone usually starts with the max.
-  if (step > 0) while (canAdd(game)) setGame(addDie(game));
+function rememberCount() {
   settings.maxDice = game.maxDice; saveSettings();
   table.setMaxDice(game.maxDice);
-  table.sync(game.values, { covered: false });
-  playTap();
-  update(); renderMenu();
 }
 
+// Players can change before the game, and on the table until the first die is lost.
 function setPlayers(step) {
-  if (game.started) return;
-  settings.players = Math.min(MAX_PLAYERS, Math.max(MIN_PLAYERS, settings.players + step));
-  saveSettings(); playTap(); update();
+  const now = game.started ? tbl?.players : settings.players;
+  if (!now || (game.started && tbl.lost.length)) return;
+  settings.players = Math.min(MAX_PLAYERS, Math.max(MIN_PLAYERS, now + step));
+  saveSettings(); playTap();
+  if (game.started) setTable(createTable({ players: settings.players, dice: tbl.dice, names: settings.names }));
+  update(); renderMenu();
 }
 
 function clearConfirm() { clearTimeout(confirmTimer); ui.confirmLose = false; }
@@ -460,9 +482,16 @@ document.addEventListener('keydown', (e) => {
 // Names typed before the game (seat 1 is on your left, going clockwise). Saved as you type.
 document.addEventListener('input', (e) => {
   const seat = Number(e.target?.dataset?.seat);
-  if (!seat || game.started) return;
-  settings.names[seat] = e.target.value.slice(0, MAX_NAME);
+  if (!seat) return;
+  const v = e.target.value.slice(0, MAX_NAME);
+  settings.names[seat] = v;
   saveSettings();
+  if (game.started && tbl && seat < tbl.players) {
+    // Rename on the table too, without redrawing the form you're typing in.
+    setTable({ ...tbl, names: tbl.names.map((n, i) => (i === seat ? v.replace(/\s+/g, ' ').trim() : n)) });
+    const who = layer.querySelector(`.seat[data-seat="${seat}"] .who`);
+    if (who) who.textContent = seatName(tbl, seat);
+  }
 });
 
 render();
@@ -470,7 +499,7 @@ render();
 // ================================================================== shake to roll
 // Shake the phone like the cup: it rattles for as long as you shake, then pours when you stop.
 const shaker = new ShakeDetector(settings.shake);
-const canShake = () => game.started && !isOut(game) && !ui.menu && ui.view !== 'table' && !ui.busy && !table.busy;
+const canShake = () => game.started && !isOut(game) && !ui.menu && ui.view !== 'table' && !ui.busy && !table.busy && !rollLocked();
 
 window.addEventListener('devicemotion', (e) => {
   if (settings.shake === 'off' || (!ui.shaking && !canShake())) return;
@@ -486,6 +515,7 @@ function startShake() {
   if (!canShake()) { shaker.reset(); return; }
   clearConfirm();
   setGame(roll(game));
+  if (tbl) setTable(markRolled(tbl));
   ui.shaking = true; ui.busy = true;
   buzz(15);
   update();

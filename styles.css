@@ -339,8 +339,16 @@ div.row-btn.colors { display: block; padding: 10px 14px 12px; }
 .swatch-cup .cup-svg { width: 100%; height: 100%; }
 
 /* ------------------------------------------------------------ the table: everyone's dice */
-/* Setup: players and their names, going clockwise from your left. */
-.panel.players { margin-top: 14px; }
+/* Setup: dice and players side by side, then names going clockwise from your left. */
+.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.pair > div { background: var(--paper-2); border-radius: 18px; padding: 10px 6px 12px; }
+.pair h2 { margin-bottom: 8px; }
+.pair .stepper.small output { font-size: 2rem; min-width: 1.6ch; }
+.edit-players summary { display: flex; align-items: center; justify-content: center; list-style: none; cursor: pointer; }
+.edit-players summary::-webkit-details-marker { display: none; }
+.edit-players summary::after { content: "›"; margin-left: 8px; font-size: 1.3rem; transition: transform .2s; }
+.edit-players[open] summary::after { transform: rotate(90deg); }
+.edit-players .panel { margin-top: 10px; color: var(--ink); }
 .panel h3 { font-size: 1.05rem; font-weight: 900; margin: 16px 0 0; }
 .panel h3 small { font-weight: 700; color: var(--muted); font-size: .85rem; }
 .note.left { text-align: left; margin-top: 2px; }

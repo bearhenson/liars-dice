@@ -9,19 +9,21 @@ On iPhone or iPad, open the link in Safari, tap **Share**, then **Add to Home Sc
 ---
 
 ## Features
-- **Pick your number of dice before the game.** Use − and + (from 1 up to the Max dice setting). Everyone usually starts with 5.
-- **Players at the table.** Before the game, set how many are playing (2 to 10, including you) and, if you like, type their names going clockwise: first the person on your left, last the person on your right. Blank names show as "Player 2" and so on.
+- **Pick your number of dice before the game.** Use − and + (1 to 10 dice each). A new game starts with 5, then remembers what you used last.
+- **Players at the table.** Before the game, set how many are playing (2 to 10, including you) and, if you like, type their names going clockwise: first the person on your left, last the person on your right. Blank names show as "Player 2" and so on. Players sits right next to the dice count. On the table, **Players and names** lets you change the number of players until the first die is lost, and fix names any time.
 - **Once the game starts you can only lose dice.** Lost a challenge? Tap **Put a die in (−1)**, then tap who won (one of the two players next to you), so a mis-tap never costs you a die. One die hops off the table. Lose them all and you're out.
 - **The table: everyone's dice.** The **Round** strip above your dice shows the round and how many dice are left around the table; tap it to see everyone in a circle with their dice over their heads and the totals in the middle. When a round ends, tap whoever lost and then who won: their die comes off, the round goes up, and the winner is marked **Starts** (play goes clockwise). Losing your own die on either screen counts once on both. **Undo** takes back the last round. Players with no dice are greyed out, and the last player with dice wins. Every round loses exactly one die, so the round is always dice lost + 1: call out "Round 5, 21 dice" now and then to check every phone agrees.
-- **Max dice** setting in the Menu (1 to 10, default 5). It's locked while a game is on.
-- **Pick your colors** in the Menu: dice and cup each come in red, blue, green, orange, black, white and purple. The pips are black or white, whichever is easiest to read on that color. The little dice above the table match your dice.
+- **One roll per round.** After you roll, Roll (and the flick and shake) waits until the round ends, when someone loses a die. Then it's time to roll again.
+- **Tap your dice to cover them** after a roll.
+- **Settings** (the gear, top right) has the rest.
+- **Pick your colors** in Settings: dice and cup each come in red, blue, green, orange, black, white and purple. The pips are black or white, whichever is easiest to read on that color. The little dice above the table match your dice.
 - **Real 3D dice with physics**, from Pass & Roll: the cup rises, rattles and tips, and the dice pour out, tumble, bounce off the walls and knock into each other, each one its own way. Clacking dice sounds.
 - **Roll** with the button, or **flick the table upward** (a faster flick throws harder).
-- **Shake to roll** (Menu: Off, Light or Hard; starts Off). Shake your phone like the cup: the cup comes out and rattles for as long as you shake, and when you stop, it tips and the dice pour out. A harder shake throws harder. It takes two strong jolts to start, so passing the phone around or setting it down won't roll by accident. iPhones ask once for permission to use motion.
+- **Shake to roll** (Settings: Off, Light or Hard; starts Off). Shake your phone like the cup: the cup comes out and rattles for as long as you shake, and when you stop, it tips and the dice pour out. A harder shake throws harder. It takes two strong jolts to start, so passing the phone around or setting it down won't roll by accident. iPhones ask once for permission to use motion.
 - **The party cup** (red unless you pick another color). Tap **Cover** and your dice huddle together and the cup slaps down over them (with a thump). **Tap the cup** (or Lift cup) to lift it. **Press and hold the cup to peek**: the front tips up while you hold it, and it covers them again when you let go.
-- **Cover after every roll** (Menu): the cup comes down as soon as the dice stop.
-- **How to play** in the Menu, plus **New game** (asks first during a game).
-- **Sound** on/off and **Calm motion** (less flying around) in the Menu.
+- **Cover after every roll** (Settings): the cup comes down as soon as the dice stop.
+- **How to play** in Settings, plus **New game** (asks first during a game).
+- **Sound** on/off and **Calm motion** (less flying around) in Settings.
 - Remembers your game and settings if the page is closed.
 - Portrait or landscape, phone to desktop. Big buttons.
 - **Works offline** and can be added to the home screen (Safari → Share → Add to Home Screen).

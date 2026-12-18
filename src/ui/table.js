@@ -36,8 +36,9 @@ export class DiceTable {
    * el: an empty element to draw in.
    * onHit(strength): a die hit something. onFlick(power): the table was flicked upward.
    * onLid(): the cup over the dice was tapped. onPeek(peeking): pressing and holding the cup.
+   * onTap(): the uncovered table (the dice) was tapped, not flicked.
    */
-  constructor(el, { maxDice = 5, diceColor = 'white', cupColor = 'red', onHit = () => {}, onFlick = null, onLid = () => {}, onPeek = () => {} } = {}) {
+  constructor(el, { maxDice = 5, diceColor = 'white', cupColor = 'red', onHit = () => {}, onFlick = null, onTap = null, onLid = () => {}, onPeek = () => {} } = {}) {
     this.el = el;
     this.maxDice = maxDice;
     this.onHit = onHit;
@@ -90,8 +91,9 @@ export class DiceTable {
     });
 
     // Flick to roll: swipe up across the table. A faster swipe throws harder.
-    if (onFlick) {
-      el.classList.add('flickable');
+    // A plain tap on the dice (no swipe) calls onTap instead.
+    if (onFlick || onTap) {
+      if (onFlick) el.classList.add('flickable');
       let start = null;
       el.addEventListener('pointerdown', (e) => {
         if (e.target.closest('.lid')) return;
@@ -103,7 +105,8 @@ export class DiceTable {
         const dx = Math.abs(e.clientX - start.x);
         const ms = Math.max(16, performance.now() - start.t);
         start = null;
-        if (dy > 40 && dy > dx && ms < 700) this.onFlick(Math.max(0.75, Math.min(1.45, 0.6 + (dy / ms) * 0.45)));
+        if (onFlick && dy > 40 && dy > dx && ms < 700) this.onFlick(Math.max(0.75, Math.min(1.45, 0.6 + (dy / ms) * 0.45)));
+        else if (onTap && Math.abs(dy) < 12 && dx < 12 && ms < 500 && !this.covered && !this.busy) onTap();
       });
       el.addEventListener('pointercancel', () => { start = null; });
     }

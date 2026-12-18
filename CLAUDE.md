@@ -15,14 +15,15 @@ Family members of different skill levels build this with Claude Code, and many a
 - Big tap targets (44px+), works one-handed on a 375px-wide phone up to a desktop.
 - **Keep `README.md` current** when a feature changes.
 - **Colors:** dice and cups come in red, blue, green, orange, black, white and purple. A new dice color needs pips that pass `tests/colors.test.js`.
-- **Dice count rule:** before the game starts the count can go up or down (1 to Max dice). After it starts it can only go down, one die per lost challenge.
+- **Dice count rule:** before the game starts the count can go up or down (1 to 10). After it starts it can only go down, one die per lost challenge.
+- **One roll per round:** after you roll, rolling (button, flick and shake) waits until the round ends on the table (someone loses a die).
 
 ## Map
 - `index.html`, `styles.css`: the page and its look
 - `src/ui/app.js`: the screen, buttons, menu, saving to localStorage
 - `src/ui/table.js`: the 3D dice table, the shaking cup and the cup that covers the dice (tap to lift, hold to peek)
 - `src/ui/cups.js`: the party cup drawn as SVG; the 7 cup colors live in `CUPS`
-- `src/ui/colors.js`: the 7 dice colors (`DICE`: body, pip and edge colors) and the color order shown in the Menu
+- `src/ui/colors.js`: the 7 dice colors (`DICE`: body, pip and edge colors) and the color order shown in Settings
 - `src/ui/shake.js`: Shake to roll: turns the phone's motion into start / rattle / pour (pure, tested in `tests/shake.test.js`)
 - `src/ui/physics.js`: dice physics, copied from Pass & Roll; tested in `tests/physics.test.js`
 - `src/ui/sound.js`: Web Audio sound effects (dice from Pass & Roll, plus cup thump, lift and lose sounds)

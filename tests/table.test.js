@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   createTable, seatName, total, inPlay, round, counts, playersLeft, isOver, winner, starter,
-  opponents, endRound, undoRound, restart, restoreTable, MAX_PLAYERS,
+  opponents, endRound, undoRound, restart, restoreTable, canRoll, markRolled, MAX_PLAYERS,
 } from '../src/engine/table.js';
 import { createGame, startGame, loseChallenge, undoLoseChallenge } from '../src/engine/game.js';
 
@@ -106,4 +106,25 @@ test('undoing your own lost die gives it back, but never more than you lost', ()
   assert.equal(g.count, 3); assert.equal(g.lost, 0); assert.equal(g.values.length, 3);
   assert.equal(undoLoseChallenge(g).count, 3, 'nothing to undo');
   assert.equal(undoLoseChallenge(createGame({ count: 3 })).count, 3, 'not before the game');
+});
+
+test('one roll per round: no second roll until someone loses a die', () => {
+  let t = createTable({ players: 3, dice: 2 });
+  assert.equal(canRoll(t), true);
+  t = markRolled(t);
+  assert.equal(canRoll(t), false, 'already rolled this round');
+  t = endRound(t, 1, 2);
+  assert.equal(canRoll(t), true, 'the round ended, so roll again');
+  t = markRolled(t);
+  t = undoRound(t);
+  assert.equal(canRoll(t), false, 'undo does not give you a free roll');
+  assert.equal(restoreTable(JSON.parse(JSON.stringify(t))).rolled, t.rolled);
+  assert.equal(restoreTable({ players: 3, dice: 2, rolled: 99 }).rolled, 1, 'a broken save is clamped');
+  assert.equal(canRoll(restart(t)), true, 'a new game starts unrolled');
+});
+
+test('no rolling once the game is over', () => {
+  let t = createTable({ players: 2, dice: 1 });
+  t = endRound(t, 1, 0);
+  assert.equal(canRoll(t), false);
 });
