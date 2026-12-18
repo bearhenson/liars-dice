@@ -1,5 +1,5 @@
 // Offline cache. Bump CACHE whenever you change any file, so devices pick up the new version.
-const CACHE = 'liars-dice-v8';
+const CACHE = 'liars-dice-v9';
 const FILES = [
   './',
   'index.html',
