@@ -21,6 +21,13 @@
 - See everyone in a circle with their dice, the round, and the dice left in play
 - End a round by tapping who lost and who won; the winner starts the next round; Undo takes it back
 
+## ✅ Version 1.4: Table fixes (done)
+- Players sit next to Dice each before the game, with names below; set them on the table until the first die is lost
+- 1 to 10 dice each on the start screen (5 by default); the Max dice setting is gone
+- Pick who starts round 1
+- One roll per round, and tap your dice to cover them
+- A gear for Settings, and a + button for New game that always asks first
+
 ## 🥤 Cups
 - [x] Customizable cup colors (7 colors, in the Menu)
 - [ ] More cup styles: leather dice cup, clear plastic, team colors… Cup colors live in `CUPS` in `src/ui/cups.js`, so a new color is one new entry there.

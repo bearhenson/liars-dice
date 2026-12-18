@@ -18,11 +18,18 @@ Each player's phone is their own dice and cup. There is no shared table, server 
 
 ## A roll, start to finish
 
-1. A tap on Roll, an upward flick, or a shake (via `shake.js`) asks the engine to roll.
+1. A tap on Roll, an upward flick, or a shake (via `shake.js`) asks the engine to roll, but only once per round: `canRoll` in `table.js` says no until someone loses a die, and `markRolled` stores the round you rolled in as `rolled`. While it's locked the button reads "Rolled" and the flick and shake do nothing.
 2. The engine picks each die's value with `rng` and returns the new state.
 3. `physics.js` throws the dice so they tumble and land showing those values, inside the tray, without overlapping; `table.js` draws it and `sound.js` plays the clacks.
-4. Cover brings the cup down; tap lifts it and press-and-hold peeks.
+4. Cover, or a tap on the dice, brings the cup down; a tap on the cup lifts it and press-and-hold peeks.
 5. `app.js` saves the game and settings to `localStorage` (`liarsdice.game.v1`, `liarsdice.table.v1`, `liarsdice.settings.v1`, which also holds the players and names for the next game), so a reload picks up where you were.
+
+## A game on the table
+
+1. **Before the game:** Dice each (1 to 10) and Players (2 to 10, including you) sit side by side, then optional names typed clockwise from your left, then who starts round 1 (`first` in the table, you by default). Start game locks the dice count and rolls.
+2. **The end of a round:** tap who lost, then who won. Only the loser's two nearest players still in can have won (`opponents`), and that second tap is the confirmation. `endRound` records both: the loser puts a die in, the round goes up (round = dice lost + 1), the winner starts the next round (`starter`), and rolling unlocks. Your own loss is the same round whether you tap it on the table or with Put a die in.
+3. **Undo:** `undoRound` takes back the last round, giving your die back if it was yours.
+4. **New game:** the + button, left of the Settings gear, always asks "Start a new game?" first. `restart` keeps the players, names and who starts. Players and who starts can change until the first die is lost; names can change any time.
 
 ## Outside services
 
