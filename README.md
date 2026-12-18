@@ -41,4 +41,6 @@ Changes pushed to `main` on GitHub go live at the link above within a minute or 
 
 ## Where things are
 - What's next: [`docs/ROADMAP.md`](docs/ROADMAP.md)
+- How it looks and why: [`docs/DESIGN.md`](docs/DESIGN.md)
+- How it's built: [`ARCHITECTURE.md`](ARCHITECTURE.md), and what changed: [`CHANGELOG.md`](CHANGELOG.md)
 - Notes for Claude Code: [`CLAUDE.md`](CLAUDE.md)

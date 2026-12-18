@@ -2,7 +2,7 @@
 
 Changes players can see, newest first, in the [Keep a Changelog](https://keepachangelog.com) style. The version names match `docs/ROADMAP.md`. When you ship a change players will notice, add it under a new version with the date.
 
-## Unreleased
+## 1.4: Table fixes (2026-12-18)
 
 ### Added
 - A + button for New game, just left of Settings. It always asks "Start a new game?" before starting over.
