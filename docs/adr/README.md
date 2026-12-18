@@ -7,6 +7,7 @@ Short notes on the big choices in Liar's Dice: what we decided, why, and what it
 | 0001 | `0001-one-phone-per-player.md`: each phone is one player's dice and cup; bidding is out loud | Accepted |
 | 0002 | `0002-copy-from-pass-and-roll.md`: copy Pass & Roll's dice, physics and sounds instead of sharing code | Accepted |
 | 0003 | `0003-offline-no-build-pure-engine.md`: offline first, no build step, a pure engine | Accepted |
+| 0004 | `0004-track-the-table-by-hand.md`: each phone tracks the whole table by hand; one die per round, the winner starts, play goes clockwise | Accepted |
 
 ## Writing a new one
 

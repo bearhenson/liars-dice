@@ -1,0 +1,109 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  createTable, seatName, total, inPlay, round, counts, playersLeft, isOver, winner, starter,
+  opponents, endRound, undoRound, restart, restoreTable, MAX_PLAYERS,
+} from '../src/engine/table.js';
+import { createGame, startGame, loseChallenge, undoLoseChallenge } from '../src/engine/game.js';
+
+test('a new table: everyone starts with the same dice, round 1, nobody starts yet', () => {
+  const t = createTable({ players: 5, dice: 5 });
+  assert.equal(total(t), 25);
+  assert.equal(inPlay(t), 25);
+  assert.equal(round(t), 1);
+  assert.deepEqual(counts(t), [5, 5, 5, 5, 5]);
+  assert.equal(starter(t), -1);
+  assert.equal(isOver(t), false);
+});
+
+test('players stay between 2 and 10', () => {
+  assert.equal(createTable({ players: 1 }).players, 2);
+  assert.equal(createTable({ players: 40 }).players, MAX_PLAYERS);
+});
+
+test('names go clockwise from your left; blanks become Player N, and you are always You', () => {
+  const t = createTable({ players: 4, names: ['Me', '  Ana  ', '', 'A very long name indeed'] });
+  assert.equal(seatName(t, 0), 'You');
+  assert.equal(seatName(t, 1), 'Ana');
+  assert.equal(seatName(t, 2), 'Player 3');
+  assert.equal(seatName(t, 3).length, 12);
+});
+
+test('each round takes exactly one die: round = dice lost + 1, and the winner starts next', () => {
+  let t = createTable({ players: 4, dice: 3 });
+  t = endRound(t, 2, 1);
+  assert.equal(round(t), 2);
+  assert.equal(inPlay(t), 11);
+  assert.deepEqual(counts(t), [3, 3, 2, 3]);
+  assert.equal(starter(t), 1);
+  t = endRound(t, 0, 3);
+  assert.equal(round(t), 3);
+  assert.equal(starter(t), 3);
+});
+
+test('you can only lose to the player next to you on either side', () => {
+  const t = createTable({ players: 5 });
+  assert.deepEqual(opponents(t, 0), [1, 4], 'your left, then your right');
+  assert.deepEqual(opponents(t, 2), [3, 1]);
+  assert.equal(endRound(t, 2, 0), t, 'not next to each other: nothing changes');
+  assert.equal(endRound(t, 2, 2), t, 'you cannot beat yourself');
+});
+
+test('players who are out are skipped when finding neighbours, and cannot lose again', () => {
+  let t = createTable({ players: 4, dice: 1 });
+  t = endRound(t, 1, 2); // seat 1 is out
+  assert.deepEqual(opponents(t, 0), [2, 3]);
+  assert.deepEqual(opponents(t, 1), []);
+  assert.equal(endRound(t, 1, 0), t);
+});
+
+test('the last player with dice wins', () => {
+  let t = createTable({ players: 3, dice: 1 });
+  t = endRound(t, 1, 2);
+  assert.deepEqual(opponents(t, 0), [2], 'two left: just one opponent');
+  t = endRound(t, 0, 2);
+  assert.equal(isOver(t), true);
+  assert.equal(winner(t), 2);
+  assert.equal(playersLeft(t), 1);
+  assert.equal(starter(t), -1);
+  assert.deepEqual(opponents(t, 2), []);
+});
+
+test('undo takes back the last round', () => {
+  let t = createTable({ players: 3 });
+  t = endRound(t, 1, 2);
+  t = endRound(t, 2, 0);
+  t = undoRound(t);
+  assert.deepEqual(t.lost, [1]);
+  assert.equal(starter(t), 2);
+  assert.equal(undoRound(undoRound(t)).lost.length, 0);
+});
+
+test('a new game keeps the players and names, with full dice', () => {
+  let t = createTable({ players: 3, dice: 4, names: ['', 'Ana', 'Ben'] });
+  t = endRound(t, 1, 2);
+  const r = restart(t, 5);
+  assert.equal(r.lost.length, 0);
+  assert.equal(r.dice, 5);
+  assert.equal(seatName(r, 2), 'Ben');
+});
+
+test('saves come back, and a broken save is repaired', () => {
+  let t = createTable({ players: 4, dice: 2, names: ['', 'Ana'] });
+  t = endRound(t, 1, 0);
+  t = endRound(t, 3, 2);
+  assert.deepEqual(restoreTable(JSON.parse(JSON.stringify(t))), t);
+  assert.equal(restoreTable(null), null);
+  const broken = restoreTable({ players: 4, dice: 2, lost: [1, 1, 1, 1], won: [0, 0, 0, 0] });
+  assert.deepEqual(broken.lost, [1, 1], 'stops when a player out of dice "loses" again');
+  assert.equal(restoreTable({ players: 'x', lost: 'y' }).players, 4);
+});
+
+test('undoing your own lost die gives it back, but never more than you lost', () => {
+  let g = startGame(createGame({ count: 3 }));
+  g = loseChallenge(g);
+  g = undoLoseChallenge(g);
+  assert.equal(g.count, 3); assert.equal(g.lost, 0); assert.equal(g.values.length, 3);
+  assert.equal(undoLoseChallenge(g).count, 3, 'nothing to undo');
+  assert.equal(undoLoseChallenge(createGame({ count: 3 })).count, 3, 'not before the game');
+});

@@ -16,6 +16,11 @@
 ## ✅ Version 1.2: Shake to roll (done)
 - Shake your phone like the cup: it rattles while you shake and pours when you stop (Menu: Off, Light, Hard)
 
+## ✅ Version 1.3: The table (done)
+- Set the players at the table and, optionally, their names going clockwise from your left
+- See everyone in a circle with their dice, the round, and the dice left in play
+- End a round by tapping who lost and who won; the winner starts the next round; Undo takes it back
+
 ## 🥤 Cups
 - [x] Customizable cup colors (7 colors, in the Menu)
 - [ ] More cup styles: leather dice cup, clear plastic, team colors… Cup colors live in `CUPS` in `src/ui/cups.js`, so a new color is one new entry there.
@@ -23,7 +28,7 @@
 - [x] Shake the phone to rattle the cup: Shake to roll (Menu)
 
 ## 🎲 Game
-- [ ] Undo a lost die (in case of a mis-tap), until the next roll
+- [x] Undo a lost die (in case of a mis-tap): Undo on the table
 - [ ] Bid helper: show the current bid ("three twos") and what the next bid could be
 - [ ] Wild ones option (1s count as any number), a common house rule
 - [ ] Odds helper: how likely a bid is, given your own dice

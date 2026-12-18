@@ -79,6 +79,12 @@ export function loseChallenge(g) {
   return { ...g, count, values: g.values.slice(0, count), lost: g.lost + 1, covered: count ? g.covered : false };
 }
 
+// Undo a lost challenge (a mis-tap on the table): the die comes back, never above where you started.
+export function undoLoseChallenge(g, rng = Math.random) {
+  if (!g.started || g.lost === 0) return g;
+  return { ...g, count: g.count + 1, values: [...g.values, face(rng)], lost: g.lost - 1 };
+}
+
 // Back to the start, keeping the Max dice setting. Everyone starts with the max.
 export function newGame(g, rng = Math.random) {
   return createGame({ maxDice: g.maxDice, count: g.maxDice, rng });

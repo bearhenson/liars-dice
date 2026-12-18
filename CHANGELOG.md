@@ -7,6 +7,15 @@ Changes players can see, newest first, in the [Keep a Changelog](https://keepach
 ### Added
 - A check on pull requests that flags code changes without a CHANGELOG line (add the `no changelog` label for changes nobody will notice).
 
+## 1.3: The table (2026-12-18)
+
+### Added
+- Players at the table (2 to 10, including you) before the game, with optional names typed clockwise from your left.
+- The table: tap the Round strip to see everyone in a circle with their dice, the round, and the dice left in play. Tap who lost and who won at the end of each round; the winner starts the next round. Undo takes back the last round.
+
+### Changed
+- Putting a die in now asks who won instead of "tap again", and it takes the die off your seat at the table too.
+
 ## 1.2: Shake to roll (2026-12-15)
 
 ### Added
