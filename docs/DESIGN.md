@@ -2,11 +2,13 @@
 
 What the game looks like and how it behaves on screen, as of 18 December 2026 (version 1.4). The README lists every feature, `ARCHITECTURE.md` explains how the code fits together, and this page is the screens and the reasons behind them. The table's first mockup is the design canvas at https://claude.ai/artifact/HYTLqmmJZRqXQx2hZZw788 (it predates 1.4: see "Since the mockup" below).
 
+**Under review:** the 23 December 2026 design audit, `docs/DESIGN-AUDIT.md`, lists what to improve and what is waiting for Scott's pick. This page describes the game as it is live; it changes as each fix is built. The shared bar is `DESIGN-STANDARD.md` in Notion (Project Docs, All projects).
+
 ## Principles
 
 - **Your phone is your dice and cup.** Everything on screen is about your own dice; bidding stays out loud at the real table.
 - **Game-night look from Pass & Roll:** a deep navy table, warm paper panels, sunny yellow buttons, a coral accent and a party cup in your color.
-- **One hand, big targets:** every button is at least 44px and the main ones sit at the bottom, on a 375px-wide phone up to a desktop.
+- **One hand, big targets:** buttons aim for at least 44px and the main ones sit at the bottom, on a 375px-wide phone up to a desktop. (The steppers and color swatches fall short on small phones today; see the audit.)
 - **Mis-taps cost nothing:** losing a die takes two taps (who lost, then who won), and starting over always asks first. Undo takes back the last round.
 
 ## The dice screen
