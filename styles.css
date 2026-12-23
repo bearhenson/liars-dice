@@ -65,7 +65,7 @@ h1, h2, p { margin: 0; }
   box-shadow: 0 5px 0 var(--sun-deep), 0 10px 24px rgba(255, 200, 61, .28);
   transition: transform .12s, box-shadow .12s, filter .2s;
 }
-.cta:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 1px 0 var(--sun-deep), 0 4px 10px rgba(255, 200, 61, .2); }
+.cta:active:not(:disabled), .cta.held { transform: translateY(4px); box-shadow: 0 1px 0 var(--sun-deep), 0 4px 10px rgba(255, 200, 61, .2); }
 .cta:disabled { filter: grayscale(.6) brightness(.85); opacity: .55; box-shadow: 0 5px 0 #8c7a4a; cursor: default; }
 .cta.cup-btn { background: linear-gradient(#ff4d53, var(--cup)); color: #fff; box-shadow: 0 5px 0 var(--cup-deep), 0 10px 24px rgba(210, 29, 37, .3); }
 .cta.cup-btn:active:not(:disabled) { box-shadow: 0 1px 0 var(--cup-deep); }
@@ -247,7 +247,7 @@ h1, h2, p { margin: 0; }
 /* ------------------------------------------------------------ controls */
 .controls { display: flex; gap: 10px; align-items: stretch; margin: 6px 0 0; }
 .controls .cta { flex: 1; }
-.controls .cta.roll { flex: 1.25; }
+.controls .cta.roll { flex: 1.25; touch-action: none; -webkit-touch-callout: none; } /* a finger that slides while holding keeps shaking */
 .lose-btn { display: flex; align-items: center; justify-content: center; gap: 8px; }
 /* The exception to one roll per round: beside Round over, and quieter than it. */
 .round-row { display: flex; align-items: stretch; gap: 10px; }

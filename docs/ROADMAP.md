@@ -42,6 +42,10 @@
 ## ✅ Version 1.7: Unlock an accidental roll (done)
 - Rolled by mistake? lets you roll once more in a round, with a clear note that it's only for mistakes
 
+## ✅ Version 1.8: Keep shaking (done)
+- Hold Roll, or keep shaking your phone, and the dice rattle in the cup for as long as you like
+- Round 1 waits for everyone to roll or shake
+
 ## 🥤 Cups
 - [x] Customizable cup colors (7 colors, in the Menu)
 - [ ] More cup styles: leather dice cup, clear plastic, team colors… Cup colors live in `CUPS` in `src/ui/cups.js`, so a new color is one new entry there.

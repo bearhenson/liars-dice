@@ -4,11 +4,12 @@
 //
 // Two strong jolts within half a second start a shake, so a phone being passed around or
 // set down doesn't roll by accident. "Hard" needs a real shake; "Light" reacts to a gentler one.
+//
+// Holding the Roll button shakes the cup too: RollHold, below, tells a hold from a quick tap.
 
 export const SHAKE_FORCE = { light: 13, hard: 22 }; // m/s², not counting gravity
 const STOP_MS = 350; // this long without shaking and the dice pour out
 const MIN_MS = 500; // a shake always rattles at least this long
-const MAX_MS = 5000; // and pours on its own after this long
 const RATTLE_MS = 70; // at most one rattle sound this often
 const QUIET_MS = 1200; // after a roll, wait before a new shake can start
 
@@ -48,8 +49,8 @@ export class ShakeDetector {
   /** Call often. True once, when the shaking has stopped and the dice should pour out. */
   tick(t) {
     if (!this.active) return false;
-    const stopped = t - this.last > STOP_MS && t - this.started > MIN_MS;
-    if (!stopped && t - this.started < MAX_MS) return false;
+    // There's no time limit: the fun is in shaking for as long as you like.
+    if (t - this.last <= STOP_MS || t - this.started <= MIN_MS) return false;
     this.active = false;
     this.quietUntil = t + QUIET_MS;
     return true;
@@ -57,6 +58,30 @@ export class ShakeDetector {
 
   /** How hard to throw: a harder shake throws harder (0.85 to 1.45, like a flick). */
   power() { return Math.max(0.85, Math.min(1.45, 0.85 + this.peak / 60)); }
+}
+
+const HOLD_MS = 200; // press Roll this long and it's a hold; any shorter is a tap
+const HOLD_MIN_MS = 1500; // a hold shakes at least as long as a tap's roll does
+
+/** Holding the Roll button: the cup shakes until you let go. Times are in ms. */
+export class RollHold {
+  constructor() { this.reset(); }
+
+  reset() { this.pressed = false; this.held = false; this.at = 0; }
+
+  press(t) { this.pressed = true; this.held = false; this.at = t; }
+
+  /** Call often. True once, when a press has lasted long enough to be a hold. */
+  tick(t) {
+    if (!this.pressed || this.held || t - this.at < HOLD_MS) return false;
+    this.held = true;
+    return true;
+  }
+
+  release() { this.pressed = false; }
+
+  /** Should the cup still be shaking? */
+  shaking(t) { return this.held && (this.pressed || t - this.at < HOLD_MIN_MS); }
 }
 
 // How hard the phone is moving, from a devicemotion event (m/s², without gravity).
