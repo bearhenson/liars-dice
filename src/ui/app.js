@@ -454,6 +454,26 @@ async function animate(fn) {
   try { await fn(); } finally { ui.busy = false; update(); }
 }
 
+// A new round: whoever starts it comes up big on the screen, then fades away. It never blocks a
+// tap; touching anything (or a key) sends it off early. Resolves when it starts to fade.
+const CALL_MS = 2000;
+const callEl = document.getElementById('round-call');
+let endCall = null;
+function callRound() {
+  endCall?.();
+  if (!tbl || isOver(tbl)) return Promise.resolve();
+  const s = starter(tbl);
+  const mine = iOr(s) === 'I';
+  callEl.innerHTML = `<div><small>Round ${round(tbl)}</small> <strong>${mine ? 'I start' : name(s)}</strong>${mine ? '' : ' <span>starts</span>'}</div>`;
+  callEl.classList.add('show');
+  return new Promise((done) => {
+    const timer = setTimeout(() => endCall?.(), CALL_MS);
+    endCall = () => { clearTimeout(timer); endCall = null; callEl.classList.remove('show'); done(); };
+  });
+}
+document.addEventListener('pointerdown', () => endCall?.(), true);
+document.addEventListener('keydown', (e) => { if (!e.repeat) endCall?.(); }, true);
+
 const actions = {
   // Before the game: 1 to 10 dice each. The game's max follows the count, and is remembered for the next game.
   plus: async () => {
@@ -473,7 +493,8 @@ const actions = {
     setGame(startGame(game));
     setTable(createTable({ players: settings.players, dice: game.count, names: settings.names, first: settings.first }));
     ui.editOpen = false;
-    return actions.roll();
+    // The name first, then the dice roll as it fades.
+    return animate(callRound).then(() => actions.roll());
   },
   roll: (power = 1) => {
     if (!game.started || ui.busy || table.busy || isOut(game) || overlayOpen() || rollLocked()) return;
@@ -511,15 +532,15 @@ const actions = {
     if (loser === 0 && (ui.busy || table.busy)) return; // your own dice are still moving
     clearConfirm(); ui.pick = null;
     if (tbl && w >= 0) setTable(endRound(tbl, loser, w));
-    if (loser !== 0) { playTap(); buzz(20); update(); renderMenu(); return; }
-    if (isOut(game)) { update(); renderMenu(); return; }
+    if (loser !== 0) { playTap(); buzz(20); update(); renderMenu(); callRound(); return; }
+    if (isOut(game)) { update(); renderMenu(); callRound(); return; }
     setGame(loseChallenge(game));
     playLose(); buzz([40, 60, 40]);
     renderMenu();
     return animate(async () => {
       await table.loseDie();
       table.sync(game.values, { covered: game.covered });
-    }).then(renderMenu);
+    }).then(() => { renderMenu(); callRound(); });
   },
   opentable: () => { if (!tbl) return; clearConfirm(); ui.view = 'table'; ui.pick = null; playTap(); renderMenu(); },
   closetable: () => { ui.view = 'dice'; ui.pick = null; playTap(); update(); renderMenu(); },
@@ -980,6 +1001,7 @@ setInterval(() => { if (shaker.tick(performance.now()) && ui.shaking) finishShak
 
 function startShake() {
   if (!canShake()) { shaker.reset(); return; }
+  endCall?.();
   clearConfirm();
   setGame(roll(game));
   if (tbl) setTable(markRolled(tbl));

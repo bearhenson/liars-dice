@@ -19,6 +19,7 @@ What the game looks like and how it behaves on screen, as of 23 December 2026 (v
 - **One roll per round:** after you roll, the Roll button goes away and the flick and shake do nothing, until someone loses a die. Once your dice are covered, its place is taken by **Hold to peek**.
 - **The cup:** tap the dice (or Cover) and the cup slaps down; tap the cup (or Lift cup) to lift it. Hold the cup or **Hold to peek** and the cup rises clear of every die; it drops when you let go or leave the app.
 - **Out of dice:** **Round over** and **See the table** stay, so you can keep the count for the others. A new game always asks first.
+- **A new round:** the round and the name of whoever starts it come up big over a dimmed screen for 2 seconds, then drift up and fade. In round 1 your dice roll as it fades. It never blocks a tap, and any tap or key sends it off early. With Calm motion on, it only fades. It doesn't show after Undo or when the game is over.
 
 ## The table
 
