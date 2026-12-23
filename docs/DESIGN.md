@@ -2,7 +2,7 @@
 
 What the game looks like and how it behaves on screen, as of 23 December 2026 (version 1.5). The README lists every feature, `ARCHITECTURE.md` explains how the code fits together, and this page is the screens and the reasons behind them. The table's first mockup is the design canvas at https://claude.ai/artifact/HYTLqmmJZRqXQx2hZZw788 (it predates 1.4: see "Since the mockup" below).
 
-**Under review:** the 23 December 2026 design audit, `docs/DESIGN-AUDIT.md`, lists what to improve and what is done. This page describes version 1.5, which is being tried locally; version 1.4 is live. The shared bar is `DESIGN-STANDARD.md` in Notion (Project Docs, All projects).
+**Design review:** the 23 December 2026 design audit, `docs/DESIGN-AUDIT.md`, lists what to improve and what is done. This page describes version 1.5, which is live. The shared bar is `DESIGN-STANDARD.md` in Notion (Project Docs, All projects).
 
 ## Principles
 

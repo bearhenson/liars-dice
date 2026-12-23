@@ -2,7 +2,7 @@
 
 Changes players can see, newest first, in the [Keep a Changelog](https://keepachangelog.com) style. The version names match `docs/ROADMAP.md`. When you ship a change players will notice, add it under a new version with the date.
 
-## 1.5: Design review fixes (in review, not live yet)
+## 1.5: Stickers, names and a rounder cup (2026-12-23)
 
 ### Added
 - Round over on the dice screen: tap who lost, then who won, whoever it was. It replaces "Lost a challenge? Put a die in".
