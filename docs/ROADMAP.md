@@ -31,7 +31,8 @@
 ## 🥤 Cups
 - [x] Customizable cup colors (7 colors, in the Menu)
 - [ ] More cup styles: leather dice cup, clear plastic, team colors… Cup colors live in `CUPS` in `src/ui/cups.js`, so a new color is one new entry there.
-- [ ] Decorate your cup: your initials, a sticker or an emoji
+- [x] Stickers on your cup: an emoji, a photo or a sticker from your phone (in review for 1.5)
+- [ ] Your initials on your cup
 - [x] Shake the phone to rattle the cup: Shake to roll (Menu)
 
 ## 🎲 Game

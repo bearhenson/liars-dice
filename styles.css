@@ -344,6 +344,39 @@ div.row-btn.colors { display: block; padding: 10px 14px 12px; }
 .swatch-cup { display: block; width: 70%; height: 80%; }
 .swatch-cup .cup-svg { width: 100%; height: 100%; }
 
+/* ------------------------------------------------------------ stickers on the cup (Settings) */
+.sheet-top { position: relative; display: grid; place-items: center; min-height: 44px; margin-bottom: 8px; }
+.sheet-top h2 { margin: 0; }
+.back { position: absolute; left: -8px; top: 0; width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--paper-2); font-size: 1.8rem; font-weight: 800; line-height: 1; }
+.sticker-stage {
+  display: flex; align-items: flex-end; justify-content: center; gap: 24px; padding: 14px 12px 8px; border-radius: 20px;
+  background: radial-gradient(90% 90% at 50% 20%, #3a3280, var(--night-2)); -webkit-user-select: none; user-select: none;
+}
+.sticker-stage.has .sticker-cup { touch-action: none; }
+.sticker-stage figure { margin: 0; text-align: center; color: #d9d4f4; font-size: .85rem; font-weight: 700; }
+.sticker-stage figcaption { margin-top: 4px; }
+.sticker-cup svg { width: min(46vw, 200px, 30dvh); height: auto; }
+.sticker-down svg { width: min(25vw, 108px, 17dvh); height: auto; }
+.sticker-cup [data-sticker] { cursor: grab; outline: none; }
+.sticker-cup .hit { fill: transparent; stroke: none; }
+.sticker-cup [aria-pressed="true"] .hit { stroke: #fff; stroke-width: 2.5; stroke-dasharray: 7 5; }
+.sticker-cup [data-sticker]:focus-visible .hit { stroke: var(--sun); stroke-width: 4; stroke-dasharray: none; }
+.sticker-tools { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px; }
+.sticker-tools button, .photo-btn, .emoji-field { min-height: 46px; padding: 0 4px; border: 0; border-radius: 14px; background: var(--paper-2); font-weight: 800; font-size: 1rem; }
+.sticker-tools button:disabled { opacity: .4; cursor: default; }
+.sticker-tools .remove { color: #b3261a; }
+.sticker-note { min-height: 1.35em; margin: 6px 0; }
+.sticker-add { display: grid; grid-template-columns: 1.3fr 1fr; gap: 8px; }
+.photo-btn, .emoji-field { min-height: 54px; font-size: clamp(.9rem, 4.4vw, 1.05rem); background: #fff; box-shadow: 0 0 0 1.5px var(--line) inset; }
+.emoji-field {
+  display: grid; place-items: center; overflow: hidden; cursor: text; -webkit-user-select: text; user-select: text;
+  border: 2px dashed var(--sun-deep); box-shadow: none; white-space: nowrap;
+}
+.emoji-field:empty::before { content: attr(data-placeholder); pointer-events: none; }
+.emoji-field:focus { outline: 3px solid var(--sun); outline-offset: 2px; }
+.emoji-field img { max-height: 40px; }
+.sheet.stickers .note.left { margin: 6px 2px 12px; }
+
 /* ------------------------------------------------------------ the table: everyone's dice */
 /* Setup: dice and players side by side, then names going clockwise from your left. */
 .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }

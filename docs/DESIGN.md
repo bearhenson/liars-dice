@@ -33,7 +33,8 @@ What the game looks like and how it behaves on screen, as of 23 December 2026 (v
 ## Settings and sheets
 
 - While a sheet or the table is open, the dice screen underneath is switched off.
-- **Settings** (the gear) is a bottom sheet: dice color, cup color, Shake to roll (Off, Light, Hard), Cover after every roll, Sound, Calm motion, How to play.
+- **Settings** (the gear) is a bottom sheet: dice color, cup color, Cup stickers, Shake to roll (Off, Light, Hard), Cover after every roll, Sound, Calm motion, How to play.
+- **Cup stickers** opens from Settings, with a back button. A big upright cup is where you drag stickers (or use the arrow keys, and Delete to remove one); a small cup beside it shows how they'll look over your dice. Smaller, Bigger, Turn and Remove work on the picked one, which has a dashed ring. Every sticker gets a white edge, so it shows on any cup color. **Keep stickers right side up** is here and in Settings once you have a sticker.
 - **Start a new game?** is a small sheet with **Yes, start over** and **Keep playing**; Escape or a tap outside keeps playing.
 
 ## Since the mockup

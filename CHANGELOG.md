@@ -9,6 +9,7 @@ Changes players can see, newest first, in the [Keep a Changelog](https://keepach
 - A Hold to peek button, so your finger isn't in the way of your dice.
 - A game over card on the dice screen, with Play again.
 - Drag names up and down to rearrange the players, before the game or at the table. The circle rearranges as you drag, and everyone keeps their dice.
+- Stickers for your cup, in Settings: an emoji, a photo, or a sticker from your phone's emoji keyboard. Move, resize and turn up to 5. They turn upside down with the cup, or you can keep them right side up.
 
 ### Fixed
 - Peeking now shows all your dice: the cup rises clear of them while you hold, also with Calm motion on.

@@ -11,13 +11,15 @@ import {
 } from '../engine/table.js';
 import { DiceTable } from './table.js';
 import { DICE, COLOR_ORDER } from './colors.js';
-import { CUPS, cupSVG } from './cups.js';
+import { CUPS, cupSVG, stickerTransform } from './cups.js';
+import { MAX_STICKERS, SIZE, TURN, cleanSticker, cleanStickers, stickerAt, firstEmoji, emojiPicture, picturePicture, filePicture } from './stickers.js';
 import { playHit, playTap, playLose, setMuted } from './sound.js';
 import { ShakeDetector, motionForce } from './shake.js';
 
 const SAVE_KEY = 'liarsdice.game.v1';
 const SETTINGS_KEY = 'liarsdice.settings.v1';
 const TABLE_KEY = 'liarsdice.table.v1';
+const STICKERS_KEY = 'liarsdice.stickers.v1';
 
 const app = document.getElementById('app');
 const layer = document.getElementById('layer');
@@ -39,6 +41,9 @@ setMuted(settings.muted);
 const applyMotion = () => document.documentElement.classList.toggle('calm', !!settings.calm);
 applyMotion();
 const buzz = (pattern) => { try { navigator.vibrate?.(pattern); } catch { /* ignore */ } };
+
+// Stickers on your cup, kept apart from the settings because pictures are big.
+let stickers = cleanStickers(load(STICKERS_KEY));
 
 let game = restore(load(SAVE_KEY)) ?? createGame({ maxDice: settings.maxDice });
 // The whole table: everyone's dice, kept by hand on this phone (src/engine/table.js). Only during a game.
@@ -292,6 +297,8 @@ function tableView() {
     </div>`;
 }
 
+const sw = (on) => `<span class="switch ${on ? 'on' : ''}"><i></i></span>`;
+
 let mounted = false;
 function render() {
   if (!mounted) {
@@ -300,6 +307,7 @@ function render() {
       maxDice: game.maxDice,
       diceColor: settings.diceColor,
       cupColor: settings.cupColor,
+      stickers,
       onHit: (s) => { playHit(s); if (s > 0.5) buzz(8); },
       onFlick: (power) => act('roll', power),
       onTap: () => { if (game.started && !game.covered && !isOut(game) && !(tbl && isOver(tbl))) act('cup'); }, // tap the dice to cover them
@@ -351,6 +359,18 @@ function renderMenu() {
   else if (before && returnTo) app.querySelector(returnTo)?.focus({ preventScroll: true });
 }
 
+// The stickers on the big cup in the sticker sheet can be picked and dragged.
+function readyStickers() {
+  layer.querySelectorAll('.sticker-cup [data-sticker]').forEach((g, i) => {
+    g.setAttribute('tabindex', '0'); g.setAttribute('role', 'button');
+    g.setAttribute('aria-label', `Sticker ${i + 1}. Drag, or use the arrow keys to move it.`);
+    g.setAttribute('aria-pressed', ui.sticker === i);
+    const r = Math.max(24, stickers.list[i].size / 2);
+    g.insertAdjacentHTML('beforeend', `<circle class="hit" r="${r}"/>`);
+  });
+  layer.querySelector('.sticker-cup svg')?.removeAttribute('aria-hidden');
+}
+
 function drawLayer() {
   if (ui.askNew) {
     layer.innerHTML = `
@@ -367,7 +387,7 @@ function drawLayer() {
   }
   if (ui.view === 'table' && tbl) { layer.innerHTML = tableView(); return; }
   if (!ui.menu) { layer.innerHTML = ''; return; }
-  const sw = (on) => `<span class="switch ${on ? 'on' : ''}"><i></i></span>`;
+  if (ui.stickers) { layer.innerHTML = stickerSheet(); readyStickers(); return; }
   layer.innerHTML = `
     <div class="scrim" data-action="closemenu"></div>
     <div class="sheet${layer.querySelector('.sheet') ? '' : ' enter'}" role="dialog" aria-modal="true" aria-label="Settings" tabindex="-1">
@@ -389,6 +409,10 @@ function drawLayer() {
           </button>`).join('')}
         </span>
       </div>
+      <button class="row-btn" data-action="stickers">
+        <span>✨ Cup stickers<small>${stickers.list.length ? `${plural(stickers.list.length, 'sticker')} on your cup.` : 'Add an emoji, a photo or a sticker.'}</small></span><span class="chev">›</span>
+      </button>
+      ${stickers.list.length ? uprightSwitch() : ''}
       <div class="row-btn seg-row">
         <span>📳 Shake to roll<small>Shake your phone like the cup. The dice pour out when you stop.</small></span>
         <span class="seg" role="radiogroup" aria-label="Shake to roll">
@@ -520,8 +544,22 @@ const actions = {
   },
   pplus: () => setPlayers(1),
   pminus: () => setPlayers(-1),
-  menu: () => { ui.menu = true; renderMenu(); },
-  closemenu: () => { ui.menu = false; renderMenu(); },
+  menu: () => { ui.menu = true; ui.stickers = false; renderMenu(); },
+  closemenu: () => { ui.menu = false; ui.stickers = false; renderMenu(); },
+  stickers: () => { ui.stickers = true; ui.sticker = null; ui.stickerNote = ''; playTap(); renderMenu(); },
+  closestickers: () => { ui.stickers = false; playTap(); renderMenu(); layer.querySelector('[data-action=stickers]')?.focus({ preventScroll: true }); },
+  uprightstickers: () => { playTap(); setStickers({ ...stickers, upright: !stickers.upright }); },
+  photosticker: () => { photoInput.value = ''; photoInput.click(); },
+  smallersticker: () => changeSticker((s) => ({ size: s.size - SIZE.step })),
+  biggersticker: () => changeSticker((s) => ({ size: s.size + SIZE.step })),
+  turnsticker: () => changeSticker((s) => ({ turn: s.turn + TURN })),
+  removesticker: () => {
+    const i = ui.sticker;
+    if (!stickers.list[i]) return;
+    ui.sticker = null; ui.stickerNote = ''; playTap();
+    setStickers({ ...stickers, list: stickers.list.filter((_, k) => k !== i) });
+    layer.querySelector('[data-sticker]')?.focus({ preventScroll: true });
+  },
   dicecolor: (el) => {
     settings.diceColor = el.dataset.v; saveSettings(); applyColors();
     table.setColors({ dice: settings.diceColor }); playTap(); update(); renderMenu();
@@ -610,6 +648,7 @@ document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
   if (ui.ending && !overlayOpen()) { act('cancelwon'); return; }
   if (ui.askNew) act('cancelnew');
+  else if (ui.stickers) act('closestickers');
   else if (ui.menu) act('closemenu');
   else if (ui.view === 'table') act('closetable');
 });
@@ -716,6 +755,189 @@ document.addEventListener('keydown', (e) => {
   moveSeat(from, to); playTap();
   root.querySelector(`[data-grip="${to}"]`)?.focus();
 }, true);
+
+// ================================================================== stickers on the cup
+const uprightSwitch = () => `
+      <button class="row-btn" data-action="uprightstickers" role="switch" aria-checked="${stickers.upright}">
+        <span>🙃 Keep stickers right side up<small>${stickers.upright ? 'They stay right side up when the cup covers your dice.' : 'They turn upside down with the cup.'}</small></span>${sw(stickers.upright)}
+      </button>`;
+
+function stickerSheet() {
+  const s = stickers.list[ui.sticker];
+  const full = stickers.list.length >= MAX_STICKERS;
+  return `
+    <div class="scrim" data-action="closemenu"></div>
+    <div class="sheet stickers" role="dialog" aria-modal="true" aria-label="Cup stickers" tabindex="-1">
+      <div class="grabber"></div>
+      <div class="sheet-top">
+        <button class="back" data-action="closestickers" aria-label="Back to Settings">‹</button>
+        <h2>Cup stickers</h2>
+      </div>
+      <div class="sticker-stage${stickers.list.length ? ' has' : ''}">
+        <figure class="sticker-cup">${cupSVG('up', settings.cupColor, stickers)}<figcaption>${stickers.list.length ? 'Drag to move' : 'Your cup'}</figcaption></figure>
+        <figure class="sticker-down" aria-hidden="true">${cupSVG('down', settings.cupColor, stickers)}<figcaption>Over your dice</figcaption></figure>
+      </div>
+      ${stickers.list.length ? `<div class="sticker-tools" role="group" aria-label="Change the picked sticker">
+        <button data-action="smallersticker" ${s && s.size > SIZE.min ? '' : 'disabled'}>Smaller</button>
+        <button data-action="biggersticker" ${s && s.size < SIZE.max ? '' : 'disabled'}>Bigger</button>
+        <button data-action="turnsticker" ${s ? '' : 'disabled'}>Turn</button>
+        <button class="remove" data-action="removesticker" ${s ? '' : 'disabled'}>Remove</button>
+      </div>` : ''}
+      <p class="note sticker-note" role="status">${ui.stickerNote || (full ? `That's all ${MAX_STICKERS}. Remove one to add another.` : '')}</p>
+      ${full ? '' : `
+      <div class="sticker-add">
+        <div class="emoji-field" contenteditable="true" role="textbox" tabindex="0" data-stickerfield="1" aria-label="Add an emoji or sticker from the keyboard" data-placeholder="😀 Emoji or sticker" autocorrect="off" spellcheck="false"></div>
+        <button class="photo-btn" data-action="photosticker">🖼️ Photo</button>
+      </div>
+      <p class="note left">${EMOJI_HELP}</p>`}
+      ${stickers.list.length ? uprightSwitch() : ''}
+      <button class="cta" data-action="closemenu">Done</button>
+    </div>`;
+}
+
+const EMOJI_HELP = matchMedia('(pointer: coarse)').matches
+  ? 'Tap the box and open the emoji keyboard. Your own stickers are there too. You can also paste one.'
+  : /Mac/.test(navigator.platform)
+    ? 'Click the box and press Control-Command-Space to pick an emoji. You can also paste or drop a picture.'
+    : 'Click the box and pick an emoji (Windows key and period). You can also paste or drop a picture.';
+
+// Save first: if the phone has no room, the cup stays as it was.
+function setStickers(next) {
+  try { localStorage.setItem(STICKERS_KEY, JSON.stringify(next)); } catch {
+    ui.stickerNote = "There's no room to save that on this device.";
+    renderMenu();
+    return false;
+  }
+  stickers = next;
+  table.setColors({ stickers });
+  renderMenu();
+  return true;
+}
+
+function changeSticker(change) {
+  const s = stickers.list[ui.sticker];
+  if (!s) return;
+  playTap(); ui.stickerNote = '';
+  setStickers({ ...stickers, list: stickers.list.map((o, i) => (i === ui.sticker ? cleanSticker({ ...o, ...change(o) }) : o)) });
+}
+
+// making: a picture on its way (see stickers.js), or null if there was nothing to use.
+async function addSticker(making, sorry = "That picture couldn't be used. Try another one.") {
+  if (ui.addingSticker) return;
+  ui.addingSticker = true;
+  let src = null;
+  try { src = await making; } catch { /* sorry, below */ }
+  ui.addingSticker = false;
+  if (!ui.stickers) return; // closed while the picture loaded
+  const n = stickers.list.length;
+  // Each new one lands a little off the last, so it never hides it.
+  const s = n < MAX_STICKERS ? cleanSticker({ src, x: [0, -0.4, 0.4, -0.35, 0.35][n], y: [0.55, 0.4, 0.4, 0.75, 0.75][n], size: n ? SIZE.start - 20 : SIZE.start }) : null;
+  if (!s) { ui.stickerNote = sorry; renderMenu(); return; }
+  const picked = ui.sticker;
+  ui.sticker = n; ui.stickerNote = '';
+  if (setStickers({ ...stickers, list: [...stickers.list, s] })) {
+    playTap(); buzz(10);
+    layer.querySelector('.sticker-stage')?.scrollIntoView({ block: 'nearest' });
+  } else { ui.sticker = picked; renderMenu(); }
+}
+
+// Photos come from the phone's own picker. It lives outside the sheet so a redraw can't lose the answer.
+const photoInput = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/*', hidden: true });
+document.body.append(photoInput);
+photoInput.addEventListener('change', () => { if (photoInput.files[0]) addSticker(filePicture(photoInput.files[0])); });
+
+// The keyboard puts an emoji in the box as text, and a sticker as a picture. Safari doesn't always
+// send an input event for a sticker, so watch the box itself.
+const NOT_EMOJI = 'Pick an emoji or a sticker from the emoji keyboard.';
+new MutationObserver(() => {
+  const box = layer.querySelector('[data-stickerfield]');
+  if (box && box.childNodes.length && !ui.composing) takeSticker(box);
+}).observe(layer, { childList: true, characterData: true, subtree: true });
+document.addEventListener('compositionstart', (e) => { if (e.target.closest?.('[data-stickerfield]')) ui.composing = true; });
+document.addEventListener('compositionend', (e) => {
+  ui.composing = false;
+  const box = e.target.closest?.('[data-stickerfield]');
+  if (box?.childNodes.length) takeSticker(box);
+});
+
+function takeSticker(box) {
+  // The plain picture inside, which any browser can draw; only ones already on this device.
+  const src = box.querySelector('img')?.getAttribute('src') ?? '';
+  const emoji = firstEmoji(box.textContent);
+  const typed = box.textContent.trim();
+  const making = /^(blob:|data:image\/)/.test(src) ? picturePicture(src) : emoji ? Promise.resolve(emojiPicture(emoji)) : null;
+  box.textContent = '';
+  if (making) { box.blur(); addSticker(making); } else if (src || typed) sayStickerNote(NOT_EMOJI);
+}
+// Only the words change, so the keyboard stays up.
+function sayStickerNote(text) {
+  ui.stickerNote = text;
+  const note = layer.querySelector('.sticker-note');
+  if (note) note.textContent = text;
+}
+
+// Pasting or dropping a picture or an emoji. Nothing is ever fetched from the web.
+function takeTransfer(e, data) {
+  if (!e.target.closest?.('.sheet.stickers')) return;
+  e.preventDefault();
+  if (stickers.list.length >= MAX_STICKERS) return;
+  const file = [...(data?.files ?? [])].find((f) => f.type.startsWith('image/'));
+  const emoji = firstEmoji(data?.getData('text/plain') ?? '');
+  if (file) addSticker(filePicture(file));
+  else if (emoji) addSticker(Promise.resolve(emojiPicture(emoji)));
+  else sayStickerNote('Only an emoji or a picture can go on your cup.');
+}
+document.addEventListener('paste', (e) => takeTransfer(e, e.clipboardData));
+document.addEventListener('dragover', (e) => { if (e.target.closest?.('.sheet.stickers')) e.preventDefault(); });
+document.addEventListener('drop', (e) => takeTransfer(e, e.dataTransfer));
+
+// Drag a sticker around the upright cup. Both cups follow; letting go saves.
+let moving = null;
+const cupPoint = (e) => {
+  const svg = layer.querySelector('.sticker-cup svg');
+  return new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse());
+};
+function showSticker(i, s) {
+  layer.querySelector(`.sticker-cup [data-sticker="${i}"]`)?.setAttribute('transform', stickerTransform(s, 'up', stickers.upright));
+  layer.querySelector(`.sticker-down [data-sticker="${i}"]`)?.setAttribute('transform', stickerTransform(s, 'down', stickers.upright));
+}
+function pickSticker(i) {
+  ui.sticker = i; ui.stickerNote = ''; renderMenu();
+}
+document.addEventListener('pointerdown', (e) => {
+  const el = e.target.closest?.('.sticker-cup [data-sticker]');
+  if (!el || moving || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  e.preventDefault();
+  const i = Number(el.dataset.sticker);
+  // Mark it without redrawing: replacing what's under your finger would end the drag.
+  ui.sticker = i; ui.stickerNote = '';
+  layer.querySelectorAll('.sticker-cup [data-sticker]').forEach((g, k) => g.setAttribute('aria-pressed', k === i));
+  const at = cupPoint(e); const m = stickerTransform(stickers.list[i], 'up').match(/-?[\d.]+/g).map(Number);
+  moving = { id: e.pointerId, i, dx: m[0] - at.x, dy: m[1] - at.y, s: stickers.list[i] };
+  playTap();
+});
+document.addEventListener('pointermove', (e) => {
+  if (moving?.id !== e.pointerId) return;
+  const at = cupPoint(e);
+  moving.s = { ...moving.s, ...stickerAt(at.x + moving.dx, at.y + moving.dy) };
+  showSticker(moving.i, moving.s);
+});
+for (const ev of ['pointerup', 'pointercancel']) document.addEventListener(ev, (e) => {
+  if (moving?.id !== e.pointerId) return;
+  const { i, s } = moving;
+  moving = null;
+  if (ev === 'pointerup') setStickers({ ...stickers, list: stickers.list.map((o, k) => (k === i ? s : o)) });
+  else renderMenu();
+});
+// Without dragging: Tab to a sticker, move it with the arrow keys, Delete takes it off.
+document.addEventListener('keydown', (e) => {
+  const el = e.target.closest?.('.sticker-cup [data-sticker]');
+  if (!el) return;
+  const step = { ArrowLeft: [-0.08, 0], ArrowRight: [0.08, 0], ArrowUp: [0, -0.04], ArrowDown: [0, 0.04] }[e.key];
+  if (step) { e.preventDefault(); ui.sticker = Number(el.dataset.sticker); changeSticker((s) => ({ x: s.x + step[0], y: s.y + step[1] })); }
+  else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pickSticker(Number(el.dataset.sticker)); }
+  else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); ui.sticker = Number(el.dataset.sticker); act('removesticker'); }
+});
 
 // Names typed before the game (seat 1 is on your left, going clockwise). Saved as you type.
 document.addEventListener('input', (e) => {

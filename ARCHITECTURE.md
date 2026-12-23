@@ -22,7 +22,11 @@ Each player's phone is their own dice and cup. There is no shared table, server 
 2. The engine picks each die's value with `rng` and returns the new state.
 3. `physics.js` throws the dice so they tumble and land showing those values, inside the tray, without overlapping; `table.js` draws it and `sound.js` plays the clacks.
 4. Cover, or a tap on the dice, brings the cup down; a tap on the cup lifts it, and holding the cup or the Hold to peek button peeks. `table.js` works out how far the cup must rise to clear the dice (`--peek`).
-5. `app.js` saves the game and settings to `localStorage` (`liarsdice.game.v1`, `liarsdice.table.v1`, `liarsdice.settings.v1`, which also holds the players and names for the next game), so a reload picks up where you were.
+5. `app.js` saves the game and settings to `localStorage` (`liarsdice.game.v1`, `liarsdice.table.v1`, `liarsdice.settings.v1`, which also holds the players and names for the next game), so a reload picks up where you were. Cup stickers are saved on their own in `liarsdice.stickers.v1`, because pictures are big.
+
+## Cup stickers
+
+`stickers.js` turns an emoji, a photo or a keyboard sticker into a small picture with a white edge, and works out where it goes on each cup (`placeSticker`): turned over with the cup, or the same way up on both. `cups.js` draws the stickers into the cup's SVG, so the shaking cup and the cup over the dice both show them. The box for the emoji keyboard is watched for changes, because Safari doesn't always announce a sticker. See `docs/adr/0005-stickers-stay-on-the-phone.md`.
 
 ## A game on the table
 

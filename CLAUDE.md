@@ -24,6 +24,7 @@ Family members of different skill levels build this with Claude Code, and many a
 - `src/ui/table.js`: the 3D dice table, the shaking cup and the cup that covers the dice (tap to lift, hold to peek)
 - `src/ui/cups.js`: the party cup drawn as SVG; the 7 cup colors live in `CUPS`
 - `src/ui/colors.js`: the 7 dice colors (`DICE`: body, pip and edge colors) and the color order shown in Settings
+- `src/ui/stickers.js`: cup stickers: making the picture from an emoji, photo or keyboard sticker, and where it goes on each cup (tested in `tests/stickers.test.js`)
 - `src/ui/shake.js`: Shake to roll: turns the phone's motion into start / rattle / pour (pure, tested in `tests/shake.test.js`)
 - `src/ui/physics.js`: dice physics, copied from Pass & Roll; tested in `tests/physics.test.js`
 - `src/ui/sound.js`: Web Audio sound effects (dice from Pass & Roll, plus cup thump, lift and lose sounds)

@@ -13,6 +13,7 @@ Run `npm test` (Node 18 or later, nothing to install). It uses Node's built-in t
 | `tests/physics.test.js` | Thrown dice land showing the rolled values, inside the tray, without overlapping, up to 10 dice |
 | `tests/shake.test.js` | Shake to roll: Off never starts, one bump doesn't roll, Light reacts sooner than Hard, rattle while shaking, pour after stopping, a pause between rolls, harder shakes throw harder |
 | `tests/colors.test.js` | Seven dice and cup colors, and pips with at least 4.5:1 contrast on every dice color |
+| `tests/stickers.test.js` | Cup stickers: they turn over with the cup or stay right side up, never leave the cup, whole emoji are found, damaged saves lose only the bad ones |
 
 Add a test for every rule change or bug fix. The engine and the pure helpers take an `rng` so a test can fix the dice.
 
@@ -20,7 +21,7 @@ Add a test for every rule change or bug fix. The engine and the pure helpers tak
 
 1. `npm start`, then open http://localhost:8000.
 2. In a phone-width window (375px), check the screens you changed, and that buttons are big enough to tap.
-3. On a real phone, try what a browser can't fake: Shake to roll (iPhone asks once for motion permission), the flick, the sounds, and press-and-hold to peek.
+3. On a real phone, try what a browser can't fake: Shake to roll (iPhone asks once for motion permission), the flick, the sounds, press-and-hold to peek, and adding a sticker from the emoji keyboard.
 4. Check `CACHE` in `sw.js` was bumped and any new file is in `FILES`. Then turn on airplane mode and reload: the game should still open.
 
 ## After it's live
