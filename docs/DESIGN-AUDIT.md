@@ -2,7 +2,9 @@
 
 23 December 2026, version 1.4 (commit 38ec3ad). This is a review and a list of suggestions. Scott chose rounds 1 and 2 on 23 December 2026. Each is tried locally before anything goes to `main`.
 
-**Round 1 (items 1 to 7) is live in version 1.5**, after Scott tried it. Checked in Chromium at all ten sizes with 5 dice and 4 players, and on phones with 10 of each: every die shows while peeking, every setup control can be reached, no names or counts overlap on the table, and a round can be ended from the dice screen whoever lost. Real iPhone and iPad checks are still to do. Items 13 and 14 are partly done: both New game buttons ask the same question, and Settings keeps your place. **Round 2 is next.**
+**Round 1 (items 1 to 7) is live in version 1.5**, after Scott tried it. Checked in Chromium at all ten sizes with 5 dice and 4 players, and on phones with 10 of each: every die shows while peeking, every setup control can be reached, no names or counts overlap on the table, and a round can be ended from the dice screen whoever lost. Real iPhone and iPad checks are still to do.
+
+**Round 2 (items 8 to 16) is built as version 1.6 and ready for Scott to try.** It is not live yet. Checked in Chromium at ten sizes: Start is in view at every one, no button is under 44px, no names or counts overlap with 7 or 10 players, and peeking shows all 10 dice. The dice grew from 64 to 96px on an iPad or a full Mac window, and from 32 to 62px on a sideways iPhone 13 mini. One exception: at 295px high, the Cancel link under "Who lost a die?" needs a small scroll. Item 17, a VoiceOver pass and larger text are for later.
 
 ## Verdict
 

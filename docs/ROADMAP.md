@@ -36,8 +36,8 @@
 - Hold to peek shows every die, and Cover after every roll starts on
 - Fixes for sideways phones, from the December 2026 design review
 
-## 📐 Design review, round 2
-- [ ] Items 8 to 16 in `docs/DESIGN-AUDIT.md`: Start closer to the top, a bigger table on iPad and Mac, clearer small text and bigger buttons
+## 📐 Version 1.6: Design review, round 2 (being tried out)
+- [ ] Items 8 to 16 in `docs/DESIGN-AUDIT.md`: Start closer to the top, a bigger table on iPad and Mac, a real winner moment, clearer small text and bigger buttons. Built; Scott is trying it before it goes live
 
 ## 🥤 Cups
 - [x] Customizable cup colors (7 colors, in the Menu)

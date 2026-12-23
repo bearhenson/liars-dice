@@ -49,3 +49,18 @@ test('up to 10 dice land inside the tray without overlapping', () => {
     });
   }
 });
+
+test('big trays (iPad and Mac) work too, with 5 or 10 dice', () => {
+  for (const [n, size] of [[5, 96], [10, 84]]) for (let seed = 1; seed <= 15; seed++) {
+    const values = Array.from({ length: n }, (_, i) => (i % 6) + 1);
+    const tray = { width: 820, height: 460, inset: 10 };
+    const { frames, duration } = simulateThrow({ dice: values.map((value) => ({ value })), tray, size, rng: seeded(seed * 17), originX: tray.width / 2 });
+    assert.ok(duration < 3.7, `duration ${duration}`);
+    const end = frames[frames.length - 1];
+    end.forEach((d, i) => {
+      assert.equal(topFace(d.q), values[i]);
+      assert.ok(d.x >= size / 2 && d.x <= tray.width - size / 2 && d.y >= size / 2 && d.y <= tray.height - size / 2, `in tray: ${d.x},${d.y}`);
+      end.forEach((o, j) => { if (j > i) assert.ok(Math.hypot(d.x - o.x, d.y - o.y) > size * 0.9, `dice overlap (seed ${seed})`); });
+    });
+  }
+});

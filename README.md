@@ -10,9 +10,9 @@ On iPhone or iPad, open the link in Safari, tap **Share**, then **Add to Home Sc
 
 ## Features
 - **Pick your number of dice before the game.** Use − and + (1 to 10 dice each). A new game starts with 5, then remembers what you used last.
-- **Players at the table.** Before the game, set how many are playing (2 to 10, including you) and, if you like, type the names: yours, then everyone else going clockwise, first the person on your left, last the person on your right. Left blank, you show as "Me" and the others as "Player 2" and so on. Then pick **who starts round 1** (you, unless you pick someone else). Players sits right next to the dice count. On the table, **Players and names** lets you change the number of players until the first die is lost, and fix names any time. Drag a name by its handle to rearrange the order, any time: the circle moves as you drag, and everyone keeps their dice and their turn to start.
+- **Players at the table.** Before the game, set how many are playing (2 to 10, including you) and tap Start. If you like, open **Names and who starts** first and type the names: yours, then everyone else going clockwise, first the person on your left, last the person on your right. Left blank, you show as "Me" and the others as "Player 2" and so on. Then pick **who starts round 1** (you, unless you pick someone else). Players sits right next to the dice count. On the table, **Players and names** lets you change the number of players until the first die is lost, and fix names any time. Drag a name by its handle to rearrange the order, any time: the circle moves as you drag, and everyone keeps their dice and their turn to start.
 - **Once the game starts you can only lose dice.** When a round ends, tap **Round over**, then who lost, then who won (one of the two players next to the loser), so a mis-tap never costs a die. If it was you, one die hops off the table. Lose them all and you're out, but you can keep ending rounds for the others.
-- **The table: everyone's dice.** The **Round** strip above your dice shows the round and how many dice are left around the table; tap it to see everyone in a circle with their dice over their heads and the totals in the middle. You can end a round here too: tap whoever lost and then who won. Their die comes off, the round goes up, and the winner is marked **Starts** (play goes clockwise). At the start of each round, the name of whoever starts comes up big for a couple of seconds, then fades; tap to skip it. Losing your own die on either screen counts once on both. **Undo** takes back the last round. Players with no dice are greyed out, and the last player with dice wins. Every round loses exactly one die, so the round is always dice lost + 1: call out "Round 5, 21 dice" now and then to check every phone agrees.
+- **The table: everyone's dice.** The **Round** strip above your dice shows the round and how many dice are left around the table; tap it to see everyone in a circle with their dice over their heads and the totals in the middle. You can end a round here too: tap whoever lost and then who won. Their die comes off, the round goes up, and the winner is marked **Starts** (play goes clockwise). At the start of each round, the name of whoever starts comes up big for a couple of seconds, then fades; tap to skip it. Losing your own die on either screen counts once on both. **Undo** takes back the last round. Players with no dice are greyed out, and the last player with dice wins, with their name on the screen and a shower of dice. Every round loses exactly one die, so the round is always dice lost + 1: call out "Round 5, 21 dice" now and then to check every phone agrees.
 - **One roll per round.** After you roll, Roll (and the shake) waits until the round ends, when someone loses a die. Then it's time to roll again.
 - **Tap your dice to cover them** after a roll.
 - **New game**: the **+** button, just left of Settings. It always asks "Start a new game?" first, and keeps your players and names.
@@ -24,16 +24,16 @@ On iPhone or iPad, open the link in Safari, tap **Share**, then **Add to Home Sc
 - **Shake to roll** (Settings: Off, Light or Hard; starts Off). Shake your phone like the cup: the cup comes out and rattles for as long as you shake, and when you stop, it tips and the dice pour out. A harder shake throws harder. It takes two strong jolts to start, so passing the phone around or setting it down won't roll by accident. iPhones ask once for permission to use motion.
 - **The party cup** (red unless you pick another color). Tap **Cover** and your dice huddle together and the cup slaps down over them (with a thump). **Tap the cup** (or Lift cup) to lift it. **Hold to peek**: press and hold the button (or the cup) and the cup rises clear of your dice, then covers them again when you let go.
 - **Cover after every roll** (Settings): the cup comes down as soon as the dice stop. It starts on; turn it off to see your dice until you cover them.
-- **How to play** in Settings, plus **New game** (asks first during a game).
+- **How to play** in Settings.
 - **Sound** on/off and **Calm motion** (less flying around) in Settings.
 - Remembers your game and settings if the page is closed.
-- Portrait or landscape, phone to desktop. Big buttons.
+- Portrait or landscape, phone to desktop. Big buttons, and a bigger table and dice on a bigger screen.
 - **Works offline** and can be added to the home screen (Safari → Share → Add to Home Screen).
 
 ## Run it on your computer
 ```
 npm start      # then open http://localhost:8000
-npm test       # check the dice rules, the table rules, dice physics, shake detection and that pips are readable on every color
+npm test       # check the dice rules, the table rules, dice physics, shake detection and that pips and small text are readable
 ```
 Nothing to install beyond Node.js and Python 3.
 

@@ -2,6 +2,20 @@
 
 Changes players can see, newest first, in the [Keep a Changelog](https://keepachangelog.com) style. The version names match `docs/ROADMAP.md`. When you ship a change players will notice, add it under a new version with the date.
 
+## 1.6: Bigger table, easier start (being tried out, not live yet)
+
+### Added
+- Winning is a proper moment: the winner's name, a shower of dice and a cheer. Calm motion keeps it gentle.
+- If your iPhone won't share its motion, Shake to roll says why and how to allow it.
+
+### Changed
+- Start sits right under Dice each and Players. Names and who starts fold into one row that shows what you used last time.
+- The table and dice are much bigger on an iPad, a Mac and a sideways phone, and the main buttons are always in view.
+- Settings is a two-column panel in the middle of a big screen, and Done is always in view.
+- On the table, Undo sits beside the list of rounds, and long names are no longer cut off.
+- New game lives only on the + button. Its choices are New game and Cancel.
+- Small grey text is darker, the keyboard focus ring shows up on paper, and the color buttons are bigger.
+
 ## 1.5: Stickers, names and a rounder cup (2026-12-23)
 
 ### Added
