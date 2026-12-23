@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   createTable, seatName, total, inPlay, round, counts, playersLeft, isOver, winner, starter,
-  opponents, endRound, undoRound, restart, restoreTable, canRoll, markRolled, setFirst, setPlayers, MAX_PLAYERS,
+  opponents, endRound, undoRound, restart, restoreTable, canRoll, markRolled, setFirst, setPlayers, movePlayer, MAX_PLAYERS,
 } from '../src/engine/table.js';
 import { createGame, startGame, loseChallenge, undoLoseChallenge } from '../src/engine/game.js';
 
@@ -156,4 +156,26 @@ test('changing the number of players keeps your roll, and stops once a die is lo
   assert.equal(canRoll(setPlayers(createTable({ players: 4 }), 5)), true, 'not rolled yet');
   const lost = endRound(t, 0, 1);
   assert.equal(setPlayers(lost, 3), lost);
+});
+
+test('moving a player to another seat takes their name, dice, rounds and turn with them', () => {
+  let t = createTable({ players: 5, dice: 3, names: ['', 'Jo', 'Chris', 'Sam', 'Alex'], first: 1 });
+  t = markRolled(endRound(t, 1, 2)); // Jo lost to Chris
+  const m = movePlayer(t, 1, 4);
+  assert.deepEqual(m.names, ['', 'Chris', 'Sam', 'Alex', 'Jo']);
+  assert.deepEqual(counts(m), [3, 3, 3, 3, 2]);
+  assert.equal(seatName(m, starter(m)), 'Chris', 'Chris won, so Chris still starts');
+  assert.equal(canRoll(m), canRoll(t));
+  assert.equal(m.first, 4);
+  assert.deepEqual(movePlayer(m, 4, 1), t, 'and back again');
+  assert.deepEqual(opponents(m, 4), [0, 3], 'neighbours follow the new seats');
+  assert.equal(movePlayer(t, 0, 2), t, 'you stay where you are');
+  assert.equal(movePlayer(t, 2, 5), t, 'no such seat');
+  assert.equal(movePlayer(t, 2, 2), t);
+});
+
+test('a save survives players having moved apart since a round', () => {
+  let t = createTable({ players: 5, dice: 3, names: ['', 'Jo', 'Chris', 'Sam', 'Alex'] });
+  t = movePlayer(endRound(t, 1, 2), 1, 3); // Jo and Chris no longer sit side by side
+  assert.deepEqual(restoreTable(JSON.parse(JSON.stringify(t))), t);
 });

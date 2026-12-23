@@ -8,6 +8,7 @@ Changes players can see, newest first, in the [Keep a Changelog](https://keepach
 - Round over on the dice screen: tap who lost, then who won, whoever it was. It replaces "Lost a challenge? Put a die in".
 - A Hold to peek button, so your finger isn't in the way of your dice.
 - A game over card on the dice screen, with Play again.
+- Drag names up and down to rearrange the players, before the game or at the table. The circle rearranges as you drag, and everyone keeps their dice.
 
 ### Fixed
 - Peeking now shows all your dice: the cup rises clear of them while you hold, also with Calm motion on.
@@ -18,6 +19,7 @@ Changes players can see, newest first, in the [Keep a Changelog](https://keepach
 
 ### Changed
 - New game in Settings asks the same question as the + button.
+- At the table, Players and names starts closed. While it's open, the circle stays in view.
 
 ## 1.4: Table fixes (2026-12-18)
 

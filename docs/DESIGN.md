@@ -25,7 +25,8 @@ What the game looks like and how it behaves on screen, as of 23 December 2026 (v
 - Everyone in a circle, you at the bottom and the others clockwise from your left, each with their dice count over their head. Players who are out are greyed.
 - The middle shows the round, the dice in play, and dice lost out of the total. The player who starts the round wears a **Starts** tag.
 - To end a round: tap who lost, then pick who won from the two players beside them. That second tap is the confirmation.
-- Below the circle: a log of each round, **Undo**, and **Players and names** (players and who starts until the first die is lost; names any time).
+- Below the circle: a log of each round, **Undo**, and **Players and names** (players and who starts until the first die is lost; names and their order any time). It starts closed. While it's open, a flatter circle stays at the top of the screen (beside the list on a sideways phone).
+- To rearrange, drag a name by its handle, or use the up and down arrow keys on the handle. The other rows make room, the "Your left" to "Your right" labels stay in place, and the circle follows as you drag. Letting go saves it; Escape cancels. The names before the game work the same way, without a circle. With Calm motion on, things jump instead of sliding.
 
 - **On a sideways phone** the circle fills the height on the left and everything else sits on the right. With more than 7 players, or sideways, players show as a count and a name.
 

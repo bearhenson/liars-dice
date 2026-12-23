@@ -7,7 +7,7 @@ import {
 } from '../engine/game.js';
 import {
   createTable, restoreTable, seatName, total, inPlay, round, counts, isOver, winner, starter,
-  opponents, endRound, undoRound, canRoll, markRolled, setFirst, setPlayers as setTablePlayers, MIN_PLAYERS, MAX_PLAYERS, DEFAULT_PLAYERS, MAX_NAME,
+  opponents, endRound, undoRound, canRoll, markRolled, setFirst, setPlayers as setTablePlayers, movePlayer, seatAfterMove, MIN_PLAYERS, MAX_PLAYERS, DEFAULT_PLAYERS, MAX_NAME,
 } from '../engine/table.js';
 import { DiceTable } from './table.js';
 import { DICE, COLOR_ORDER } from './colors.js';
@@ -184,15 +184,25 @@ function playersStepper(n, enabled) {
   </div>`;
 }
 
+const seatPlace = (i, n) => (n === 2 ? 'Across' : i === 1 ? 'Your left' : i === n - 1 ? 'Your right' : 'Next');
+// Where seat i sits in the circle: you at the bottom, then clockwise.
+function seatSpot(i, n) {
+  const a = Math.PI / 2 + (i * 2 * Math.PI) / n;
+  return { left: `${(50 + 39 * Math.cos(a)).toFixed(2)}%`, top: `${(50 + 39 * Math.sin(a)).toFixed(2)}%` };
+}
+
 // Names, going clockwise: seat 1 is the person on your left, the last seat the person on your right.
 function namesEditor(n, names) {
   return `
     <h3>Names, going clockwise <small>(optional)</small></h3>
-    <p class="note left">Start with the person on your left and end with the person on your right.</p>
+    <p class="note left">Start with the person on your left and end with the person on your right.${n > 2 ? ' Drag the handles to rearrange.' : ''}</p>
     <div class="names">${Array.from({ length: n - 1 }, (_, k) => {
       const i = k + 1;
-      const where = n === 2 ? 'Across' : i === 1 ? 'Your left' : i === n - 1 ? 'Your right' : 'Next';
-      return `<label class="name-row"><span>${where}</span><input data-seat="${i}" value="${esc(names[i] ?? '')}" placeholder="Player ${i + 1}" maxlength="${MAX_NAME}" autocomplete="off" autocapitalize="words" enterkeyhint="next"></label>`;
+      const who = esc(names[i] || `Player ${i + 1}`);
+      return `<div class="name-row" data-row="${i}"><span>${seatPlace(i, n)}</span><input aria-label="${seatPlace(i, n)}"  data-seat="${i}" value="${esc(names[i] ?? '')}" placeholder="Player ${i + 1}" maxlength="${MAX_NAME}" autocomplete="off" autocapitalize="words" enterkeyhint="next">${n > 2 ? `
+        <button class="grip" data-grip="${i}" aria-label="Move ${who}, ${seatPlace(i, n)}. Drag, or use the up and down arrow keys.">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M5 8h14M5 12h14M5 16h14"/></svg>
+        </button>` : ''}</div>`;
     }).join('')}</div>`;
 }
 
@@ -235,10 +245,10 @@ function tableView() {
   const first = starter(tbl);
   const cup = CUPS[settings.cupColor]?.swatch || '#d21d25';
   const seats = c.map((n, i) => {
-    const a = Math.PI / 2 + (i * 2 * Math.PI) / tbl.players; // you at the bottom, then clockwise
+    const spot = seatSpot(i, tbl.players);
     const out = n === 0;
     const label = `${seatName(tbl, i)}: ${out ? 'out' : plural(n, 'die', 'dice')}${i === first ? ', starts' : ''}`;
-    return `<button class="seat${i === 0 ? ' me' : ''}${out ? ' out' : ''}${ui.pick === i ? ' picked' : ''}" style="left:${(50 + 39 * Math.cos(a)).toFixed(2)}%;top:${(50 + 39 * Math.sin(a)).toFixed(2)}%"
+    return `<button class="seat${i === 0 ? ' me' : ''}${out ? ' out' : ''}${ui.pick === i ? ' picked' : ''}" style="left:${spot.left};top:${spot.top}"
         data-action="pickseat" data-seat="${i}" aria-label="${esc(label)}" ${out || over ? 'disabled' : ''}>
       <span class="count">${out ? 'Out' : n}</span>
       <svg class="person" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="12" r="7.5"/><path d="M4 34c0-8.5 6.3-13.5 14-13.5S32 25.5 32 34z"/></svg>
@@ -250,7 +260,7 @@ function tableView() {
   const w = winner(tbl);
   const picked = ui.pick !== null && !over;
   return `
-    <div class="tview${layer.querySelector('.tview') ? '' : ' enter'}" role="dialog" aria-modal="true" aria-label="The table" tabindex="-1" style="--you:${cup}">
+    <div class="tview${ui.editOpen ? ' editing' : ''}${layer.querySelector('.tview') ? '' : ' enter'}" role="dialog" aria-modal="true" aria-label="The table" tabindex="-1" style="--you:${cup}">
       <header class="top">
         <button class="pill" data-action="closetable"><span aria-hidden="true">‹</span> My dice</button>
         <h2>The table</h2>
@@ -267,7 +277,7 @@ function tableView() {
           End of a round? Tap whoever lost a die. Every phone should say Round ${round(tbl)}, ${inPlay(tbl)} dice.</p>` : ''}
         ${over ? '<button class="cta" data-action="playagain">Play again</button>' : ''}
         ${tbl.lost.length ? `<div class="log" aria-label="Who lost each round">${tbl.lost.map((s, k) => `<span>R${k + 1} ${name(s)}</span>`).join('')}</div>` : ''}
-        <details class="edit-players"${ui.editOpen ?? !tbl.lost.length ? ' open' : ''}>
+        <details class="edit-players"${ui.editOpen ? ' open' : ''}>
           <summary class="ghost" data-action="toggleedit">Players and names</summary>
           <div class="panel">
             <h2>Players</h2>
@@ -434,7 +444,7 @@ const actions = {
     if (game.started) return;
     setGame(startGame(game));
     setTable(createTable({ players: settings.players, dice: game.count, names: settings.names, first: settings.first }));
-    ui.editOpen = undefined;
+    ui.editOpen = false;
     return actions.roll();
   },
   roll: (power = 1) => {
@@ -502,7 +512,7 @@ const actions = {
     ui.pick = null; playTap(); update(); renderMenu();
   },
   playagain: () => actions.newgame(),
-  toggleedit: (el) => { ui.editOpen = !el.parentElement.open; },
+  toggleedit: (el) => { ui.editOpen = !el.parentElement.open; el.closest('.tview').classList.toggle('editing', ui.editOpen); },
   first: (el) => {
     const i = Number(el.dataset.first);
     if (game.started) { if (!tbl || tbl.lost.length) return; setTable(setFirst(tbl, i)); }
@@ -541,7 +551,7 @@ const actions = {
     clearConfirm();
     ui.menu = false; ui.askNew = false; ui.view = 'dice'; ui.pick = null;
     setGame(newGame(game));
-    setTable(null); ui.editOpen = undefined;
+    setTable(null); ui.editOpen = false;
     table.setMaxDice(game.maxDice);
     table.sync(game.values, { covered: false });
     playTap();
@@ -603,6 +613,110 @@ document.addEventListener('keydown', (e) => {
   else if (ui.menu) act('closemenu');
   else if (ui.view === 'table') act('closetable');
 });
+// ================================================================== drag names to rearrange
+// Before the game and on the table. The other rows make room and the circle follows as you drag;
+// letting go saves the new order.
+function moveSeat(from, to) {
+  const names = Array.from({ length: MAX_PLAYERS }, (_, i) => settings.names[i] ?? '');
+  names.splice(to, 0, names.splice(from, 1)[0]);
+  settings.names = names;
+  settings.first = seatAfterMove(settings.first, from, to);
+  saveSettings();
+  if (game.started && tbl) setTable(movePlayer(tbl, from, to));
+  if (ui.pick !== null) ui.pick = seatAfterMove(ui.pick, from, to);
+  if (ui.loser !== null) ui.loser = seatAfterMove(ui.loser, from, to);
+  update(); renderMenu();
+}
+
+let drag = null;
+
+function startDrag(e, grip) {
+  const list = grip.closest('.names');
+  const rows = [...list.children];
+  const from = Number(grip.dataset.grip);
+  const box = (r) => r.getBoundingClientRect();
+  let scroller = list.parentElement;
+  while (scroller !== document.body && !(scroller.scrollHeight > scroller.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(scroller).overflowY))) scroller = scroller.parentElement;
+  if (scroller === document.body) scroller = document.scrollingElement;
+  drag = {
+    id: e.pointerId, list, rows, from, to: from, scroller, y: e.clientY, startY: e.clientY, startScroll: scroller.scrollTop,
+    pitch: rows.length > 1 ? box(rows[1]).top - box(rows[0]).top : box(rows[0]).height,
+    ring: layer.querySelector('.ring'), typed: rows.map((r) => r.querySelector('input').value.trim()),
+  };
+  grip.setPointerCapture?.(e.pointerId);
+  document.activeElement?.blur?.(); // put the keyboard away
+  list.classList.add('dragging');
+  rows[from - 1].classList.add('held');
+  playTap(); buzz(10);
+  drag.frame = requestAnimationFrame(dragFrame);
+}
+
+function dragFrame() {
+  const d = drag;
+  if (!d) return;
+  // Near the top or bottom edge the list scrolls by itself. On a phone the circle is the top edge.
+  const page = d.scroller === document.scrollingElement;
+  const view = page ? { top: 0, bottom: innerHeight } : d.scroller.getBoundingClientRect();
+  const ring = d.ring?.getBoundingClientRect();
+  const list = d.list.getBoundingClientRect();
+  const top = ring && ring.left < list.right && ring.right > list.left ? Math.max(view.top, ring.bottom) : view.top;
+  const last = d.rows.length;
+  if (d.y < top + 36 && d.to > 1) d.scroller.scrollTop -= 7;
+  else if (d.y > Math.min(view.bottom, innerHeight) - 36 && d.to < last) d.scroller.scrollTop += 7;
+  const lo = (1 - d.from) * d.pitch; const hi = (last - d.from) * d.pitch;
+  const dy = Math.max(lo, Math.min(hi, d.y - d.startY + d.scroller.scrollTop - d.startScroll));
+  d.rows[d.from - 1].style.transform = `translateY(${dy}px)`;
+  const to = d.from + Math.round(dy / d.pitch);
+  if (to !== d.to) { d.to = to; previewOrder(d); playTap(); buzz(5); }
+  d.frame = requestAnimationFrame(dragFrame);
+}
+
+// Show the order you'd get by letting go now: the rows, their labels and the circle.
+function previewOrder(d) {
+  const n = d.rows.length + 1;
+  d.rows.forEach((row, k) => {
+    const i = k + 1; const at = seatAfterMove(i, d.from, d.to);
+    if (i !== d.from) row.style.transform = `translateY(${(at - i) * d.pitch}px)`;
+    row.querySelector('span').textContent = seatPlace(at, n);
+    row.querySelector('input').placeholder = `Player ${at + 1}`;
+    const seat = d.ring?.querySelector(`.seat[data-seat="${i}"]`);
+    if (!seat) return;
+    Object.assign(seat.style, seatSpot(at, n));
+    seat.querySelector('.who').textContent = d.typed[k] || `Player ${at + 1}`;
+  });
+}
+
+function endDrag(keep) {
+  const d = drag;
+  if (!d) return;
+  drag = null;
+  cancelAnimationFrame(d.frame);
+  if (keep && d.to !== d.from) { moveSeat(d.from, d.to); return; }
+  update(); renderMenu();
+}
+
+document.addEventListener('pointerdown', (e) => {
+  const grip = e.target.closest?.('[data-grip]');
+  if (!grip || drag || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  e.preventDefault();
+  startDrag(e, grip);
+});
+document.addEventListener('pointermove', (e) => { if (drag?.id === e.pointerId) drag.y = e.clientY; });
+document.addEventListener('pointerup', (e) => { if (drag?.id === e.pointerId) { drag.y = e.clientY; endDrag(true); } });
+document.addEventListener('pointercancel', (e) => { if (drag?.id === e.pointerId) endDrag(false); });
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && drag) { e.stopImmediatePropagation(); endDrag(false); return; }
+  const grip = e.target.closest?.('[data-grip]');
+  const step = { ArrowUp: -1, ArrowDown: 1 }[e.key];
+  if (!grip || !step || drag) return;
+  e.preventDefault();
+  const from = Number(grip.dataset.grip); const to = from + step;
+  const root = layer.contains(grip) ? layer : app;
+  if (!root.querySelector(`[data-grip="${to}"]`)) return;
+  moveSeat(from, to); playTap();
+  root.querySelector(`[data-grip="${to}"]`)?.focus();
+}, true);
+
 // Names typed before the game (seat 1 is on your left, going clockwise). Saved as you type.
 document.addEventListener('input', (e) => {
   const seat = Number(e.target?.dataset?.seat);
