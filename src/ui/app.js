@@ -28,7 +28,12 @@ const layer = document.getElementById('layer');
 const load = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 const save = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch { /* ignore */ } };
 
-const settings = { muted: false, calm: false, autoCover: false, maxDice: DEFAULT_DICE, diceColor: 'white', cupColor: 'red', shake: 'off', players: DEFAULT_PLAYERS, names: [], ...load(SETTINGS_KEY) };
+const savedSettings = load(SETTINGS_KEY);
+const settings = { muted: false, calm: false, autoCover: true, maxDice: DEFAULT_DICE, diceColor: 'white', cupColor: 'red', shake: 'off', players: DEFAULT_PLAYERS, names: [], ...savedSettings };
+// Cover after every roll used to start off, and got saved that way along with everything else.
+// Turn it on once for phones that played before; after that, whatever you pick is kept.
+if (savedSettings && !savedSettings.coverOn) settings.autoCover = true;
+settings.coverOn = true;
 settings.players = Math.min(MAX_PLAYERS, Math.max(MIN_PLAYERS, Math.round(Number(settings.players)) || DEFAULT_PLAYERS));
 if (!Array.isArray(settings.names)) settings.names = [];
 settings.first = Number.isInteger(settings.first) && settings.first < settings.players ? settings.first : 0;

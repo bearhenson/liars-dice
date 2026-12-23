@@ -23,7 +23,7 @@ On iPhone or iPad, open the link in Safari, tap **Share**, then **Add to Home Sc
 - **Roll** with the button, or **flick the table upward** (a faster flick throws harder).
 - **Shake to roll** (Settings: Off, Light or Hard; starts Off). Shake your phone like the cup: the cup comes out and rattles for as long as you shake, and when you stop, it tips and the dice pour out. A harder shake throws harder. It takes two strong jolts to start, so passing the phone around or setting it down won't roll by accident. iPhones ask once for permission to use motion.
 - **The party cup** (red unless you pick another color). Tap **Cover** and your dice huddle together and the cup slaps down over them (with a thump). **Tap the cup** (or Lift cup) to lift it. **Hold to peek**: press and hold the button (or the cup) and the cup rises clear of your dice, then covers them again when you let go.
-- **Cover after every roll** (Settings): the cup comes down as soon as the dice stop.
+- **Cover after every roll** (Settings): the cup comes down as soon as the dice stop. It starts on; turn it off to see your dice until you cover them.
 - **How to play** in Settings, plus **New game** (asks first during a game).
 - **Sound** on/off and **Calm motion** (less flying around) in Settings.
 - Remembers your game and settings if the page is closed.

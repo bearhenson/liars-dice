@@ -44,7 +44,7 @@ The game has real charm: the felt tray, the physics, the party cup and the paper
 
 ## Choices for Scott
 
-- **Cover after every roll, on by default?** Today your dice sit face up until you tap. Once peek works, covering automatically is safer for a bluffing game. This changes a default.
+- **Cover after every roll, on by default?** Today your dice sit face up until you tap. Once peek works, covering automatically is safer for a bluffing game. This changes a default. (Scott said yes on 2026-12-23; done.)
 - **Items 5 and 13** rework buttons added in 1.3 and 1.4; items 8 and 12 keep the 1.4 placement but fold part of it away.
 
 ## Recommended order
