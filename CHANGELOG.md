@@ -21,6 +21,7 @@ Changes players can see, newest first, in the [Keep a Changelog](https://keepach
 
 ### Changed
 - New game in Settings asks the same question as the + button.
+- Flicking the table no longer rolls: it was too easy to do by accident on a phone. Roll with the button or by shaking.
 - Cover after every roll is on by default. Phones that played before get it turned on once; turn it off in Settings and it stays off.
 - At the table you're "Me" instead of "You", and you can type your own name.
 - At the table, Players and names starts closed. While it's open, the circle stays in view.

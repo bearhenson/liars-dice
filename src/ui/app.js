@@ -19,6 +19,8 @@ import { ShakeDetector, motionForce } from './shake.js';
 const SAVE_KEY = 'liarsdice.game.v1';
 const SETTINGS_KEY = 'liarsdice.settings.v1';
 const TABLE_KEY = 'liarsdice.table.v1';
+// Swiping up on the table to roll. Off for now: too easy to do by accident on a phone.
+const FLICK_TO_ROLL = false;
 const STICKERS_KEY = 'liarsdice.stickers.v1';
 
 const app = document.getElementById('app');
@@ -106,7 +108,7 @@ function hint() {
   if (ui.shaking) return 'Keep shaking… stop to pour them out!';
   if (ui.busy) return '';
   if (ui.peeking) return 'Peeking… let go to cover them again.';
-  const how = settings.shake !== 'off' ? 'Shake your phone to roll, or tap Roll.' : 'Tap Roll, or flick the table upward.';
+  const how = settings.shake !== 'off' ? 'Shake your phone to roll, or tap Roll.' : FLICK_TO_ROLL ? 'Tap Roll, or flick the table upward.' : 'Tap Roll.';
   if (game.rolls === 0) return how;
   if (!rollLocked()) return `Round ${tbl ? round(tbl) : ''}: time to roll! ${how}`.replace(' :', ':');
   if (game.covered) return 'Hidden. Hold the button or the cup to peek.';
@@ -318,7 +320,7 @@ function render() {
       cupColor: settings.cupColor,
       stickers,
       onHit: (s) => { playHit(s); if (s > 0.5) buzz(8); },
-      onFlick: (power) => act('roll', power),
+      onFlick: FLICK_TO_ROLL ? (power) => act('roll', power) : null,
       onTap: () => { if (game.started && !game.covered && !isOut(game) && !(tbl && isOver(tbl))) act('cup'); }, // tap the dice to cover them
       onLid: () => act('cup'),
       onPeek: showPeek,

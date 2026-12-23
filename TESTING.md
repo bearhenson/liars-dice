@@ -21,7 +21,7 @@ Add a test for every rule change or bug fix. The engine and the pure helpers tak
 
 1. `npm start`, then open http://localhost:8000.
 2. In a phone-width window (375px), check the screens you changed, and that buttons are big enough to tap.
-3. On a real phone, try what a browser can't fake: Shake to roll (iPhone asks once for motion permission), the flick, the sounds, press-and-hold to peek, and adding a sticker from the emoji keyboard.
+3. On a real phone, try what a browser can't fake: Shake to roll (iPhone asks once for motion permission), the sounds, press-and-hold to peek, and adding a sticker from the emoji keyboard.
 4. Check `CACHE` in `sw.js` was bumped and any new file is in `FILES`. Then turn on airplane mode and reload: the game should still open.
 
 ## After it's live

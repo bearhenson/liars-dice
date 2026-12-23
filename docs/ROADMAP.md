@@ -37,6 +37,7 @@
 
 ## 🎲 Game
 - [x] Undo a lost die (in case of a mis-tap): Undo on the table
+- [ ] Bring back flick to roll as a setting (turned off in 1.5: too easy to do by accident)
 - [ ] Bid helper: show the current bid ("three twos") and what the next bid could be
 - [ ] Wild ones option (1s count as any number), a common house rule
 - [ ] Odds helper: how likely a bid is, given your own dice
