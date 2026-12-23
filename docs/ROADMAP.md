@@ -44,6 +44,7 @@
 
 ## ✅ Version 1.8: Keep shaking (done)
 - Hold Roll, or keep shaking your phone, and the dice rattle in the cup for as long as you like
+- Round 1 waits for everyone to roll or shake
 
 ## 🥤 Cups
 - [x] Customizable cup colors (7 colors, in the Menu)

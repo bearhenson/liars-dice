@@ -9,6 +9,7 @@ Changes players can see, newest first, in the [Keep a Changelog](https://keepach
 
 ### Changed
 - Shake to roll has no time limit: the dice rattle for as long as you shake your phone. They used to pour out after 5 seconds.
+- Round 1 waits for you: Start game no longer rolls by itself, so everyone can shake their first roll together.
 
 ## 1.7: Unlock an accidental roll (2026-12-23)
 

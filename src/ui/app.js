@@ -141,7 +141,7 @@ function side() {
         </div>
         <p class="note">Including you: <b>${settings.players * game.count} dice</b> on the table.</p>
       </section>
-      <button class="cta start" data-action="start" ${ui.busy ? 'disabled' : ''}>Start game and roll 🎲</button>
+      <button class="cta start" data-action="start" ${ui.busy ? 'disabled' : ''}>Start game 🎲</button>
       <details class="who-row"${ui.namesOpen ? ' open' : ''}>
         <summary class="ghost" data-action="togglenames"><span>Names and who starts<small>${namesLine()}</small></span></summary>
         <section class="panel">
@@ -178,7 +178,7 @@ function side() {
   return `
     <div class="controls">
       ${!locked ? roll : game.covered ? peek : ''}
-      <button class="cta cup-btn${game.covered ? ' lifted' : ''}" data-action="cup" ${ui.busy ? 'disabled' : ''}>${game.covered ? 'Lift cup' : 'Cover'}</button>
+      ${game.rolls === 0 ? '' : `<button class="cta cup-btn${game.covered ? ' lifted' : ''}" data-action="cup" ${ui.busy ? 'disabled' : ''}>${game.covered ? 'Lift cup' : 'Cover'}</button>`}
     </div>
     ${ui.ending ? roundOver() : `
     <div class="round-row">
@@ -569,8 +569,9 @@ const actions = {
     setGame(startGame(game));
     setTable(createTable({ players: settings.players, dice: game.count, names: settings.names, first: settings.first }));
     ui.editOpen = false;
-    // The name first, then the dice roll as it fades.
-    return animate(callRound).then(() => actions.roll());
+    // Everyone rolls or shakes for themselves, round 1 too.
+    update();
+    callRound();
   },
   roll: (power = 1) => {
     if (!game.started || ui.busy || table.busy || isOut(game) || overlayOpen() || rollLocked()) return;
@@ -583,7 +584,7 @@ const actions = {
     });
   },
   cup: () => {
-    if (!game.started || ui.busy || table.busy || isOut(game) || overlayOpen()) return;
+    if (!game.started || game.rolls === 0 || ui.busy || table.busy || isOut(game) || overlayOpen()) return;
     clearConfirm();
     const cover = !game.covered;
     setGame(setCovered(game, cover));

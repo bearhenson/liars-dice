@@ -31,7 +31,7 @@ Each player's phone is their own dice and cup. There is no shared table, server 
 
 ## A game on the table
 
-1. **Before the game:** Dice each (1 to 10) and Players (2 to 10, including you) sit side by side, then optional names (yours, "Me" if blank, then the others clockwise from your left), then who starts round 1 (`first` in the table, you by default). Start game locks the dice count and rolls.
+1. **Before the game:** Dice each (1 to 10) and Players (2 to 10, including you) sit side by side, then optional names (yours, "Me" if blank, then the others clockwise from your left), then who starts round 1 (`first` in the table, you by default). Start game locks the dice count; the first roll waits for the player, like every round.
 2. **The end of a round:** tap who lost, then who won. Only the loser's two nearest players still in can have won (`opponents`), and that second tap is the confirmation. `endRound` records both: the loser puts a die in, the round goes up (round = dice lost + 1), the winner starts the next round (`starter`), and rolling unlocks. It's the same round whether you end it on the table or with Round over on the dice screen. `callRound` in `app.js` then shows who starts in `#round-call`, above everything else, or hands over to `celebrate` when someone has won.
 3. **Undo:** `undoRound` takes back the last round, giving your die back if it was yours.
 4. **New game:** the + button, left of the Settings gear, always asks "Start a new game?" first. `restart` keeps the players, names and who starts. Players and who starts can change until the first die is lost; names can change any time.
