@@ -115,11 +115,13 @@ export class DiceTable {
 
     this.resizeObserver = new ResizeObserver(() => this.layout());
     this.resizeObserver.observe(el);
-    if (el.parentElement) this.resizeObserver.observe(el.parentElement);
+    // The room can also change with only the window's height.
+    this.onResize = () => this.layout();
+    window.addEventListener('resize', this.onResize);
     this.layout();
   }
 
-  destroy() { this.resizeObserver.disconnect(); cancelAnimationFrame(this.anim); }
+  destroy() { this.resizeObserver.disconnect(); window.removeEventListener('resize', this.onResize); cancelAnimationFrame(this.anim); }
 
   // Dice and cup colors, and the cup's stickers (Settings). Dice colors are CSS variables the 3D dice read.
   setColors({ dice = this.diceColor, cup = this.cupColor, stickers = this.stickers } = {}) {
@@ -145,24 +147,24 @@ export class DiceTable {
     this.w = w;
     // Smaller dice when there can be lots of them.
     const m = Math.max(5, this.maxDice);
-    let size = Math.round(Math.max(32, Math.min(64, w / (6.6 + (m - 5) * 0.62))));
-    let trayH = Math.round(Math.max(size * 3.6, Math.min(w * 0.72, 320)));
-    // Sideways on a short screen: fit the table into the height it is given.
-    const box = this.el.parentElement;
-    const cap = box?.classList.contains('table-wrap') && getComputedStyle(box).getPropertyValue('--fit').trim() === '1' ? box.clientHeight : 0;
+    let size = Math.round(Math.max(32, Math.min(96, w / (6.6 + (m - 5) * 0.62))));
+    let trayH = Math.round(Math.max(size * 3.6, Math.min(w * 0.72, 460)));
+    // Never taller than the room the page leaves for it (max-height on .table-wrap in styles.css).
+    const cap = parseFloat(getComputedStyle(this.el.parentElement).maxHeight) || 0;
     if (cap) {
-      while (size > 30 && (Math.max(size * 3.6, trayH) * 0.95 + 22 + size * 1.5 > cap)) {
+      const room = () => Math.floor(Math.min((cap - 22 - size * 1.5) / 0.95, (cap - size * 1.5) / 1.04));
+      while (size > 30 && Math.max(size * 3.6, trayH) > room()) {
         size -= 1;
-        trayH = Math.round(Math.min(trayH, (cap - 22 - size * 1.5) / 0.95));
+        trayH = Math.min(trayH, room());
       }
-      trayH = Math.max(Math.round(size * 3.3), Math.min(trayH, Math.round((cap - 22 - size * 1.5) / 0.95)));
+      trayH = Math.max(Math.round(size * 3.3), Math.min(trayH, room()));
     }
     this.size = size; this.trayH = trayH;
     this.top = Math.round(size * 1.5); // room above the table for the cups
     this.el.style.setProperty('--die', `${size}px`);
     this.el.style.setProperty('--tray-h', `${trayH}px`);
     this.el.style.setProperty('--top', `${this.top}px`);
-    this.el.style.height = `${Math.round(trayH * 0.95 + 22 + this.top)}px`;
+    this.el.style.height = `${Math.round(Math.max(trayH * 0.95 + 22, trayH * 1.04) + this.top)}px`;
     if (oldW && oldW !== w) for (const d of this.dice) d.x *= w / oldW;
     if (oldH && oldH !== trayH) for (const d of this.dice) d.y *= trayH / oldH;
     // The shaking cup sits front and center.
@@ -499,7 +501,8 @@ export class DiceTable {
     const width = Math.max(this.size * 2.6, (right - left) * 1.06);
     const height = width * (206 / 200);
     const cx = (left + right) / 2;
-    const bottom = fl.y + this.size * 0.3;
+    // In front of the dice, but on a small table never down over the hint below it.
+    const bottom = Math.max(fl.y, Math.min(fl.y + this.size * 0.3, this.el.clientHeight - 2));
     Object.assign(this.lid.style, { left: `${cx - width / 2}px`, top: `${bottom - height}px`, width: `${width}px`, height: `${height}px` });
     // Peeking lifts the cup until its rim clears the back row of dice.
     this.lid.style.setProperty('--peek', `${Math.min(0, Math.round(Math.min(bl.y, br.y) - bottom - this.size * 0.35))}px`);

@@ -2,7 +2,9 @@
 
 23 December 2026, version 1.4 (commit 38ec3ad). This is a review and a list of suggestions. Scott chose rounds 1 and 2 on 23 December 2026. Each is tried locally before anything goes to `main`.
 
-**Round 1 (items 1 to 7) is live in version 1.5**, after Scott tried it. Checked in Chromium at all ten sizes with 5 dice and 4 players, and on phones with 10 of each: every die shows while peeking, every setup control can be reached, no names or counts overlap on the table, and a round can be ended from the dice screen whoever lost. Real iPhone and iPad checks are still to do. Items 13 and 14 are partly done: both New game buttons ask the same question, and Settings keeps your place. **Round 2 is next.**
+**Round 1 (items 1 to 7) is live in version 1.5**, after Scott tried it. Checked in Chromium at all ten sizes with 5 dice and 4 players, and on phones with 10 of each: every die shows while peeking, every setup control can be reached, no names or counts overlap on the table, and a round can be ended from the dice screen whoever lost. Real iPhone and iPad checks are still to do.
+
+**Round 2 (items 8 to 16) is live in version 1.6**, after Scott tried it. Checked in Chromium at ten sizes: Start is in view at every one, no button is under 44px, no names or counts overlap with 7 or 10 players, and peeking shows all 10 dice. The dice grew from 64 to 96px on an iPad or a full Mac window, and from 32 to 62px on a sideways iPhone 13 mini. One exception: at 295px high, the Cancel link under "Who lost a die?" needs a small scroll. Item 17, a VoiceOver pass and larger text are for later.
 
 ## Verdict
 
@@ -32,7 +34,7 @@ The game has real charm: the felt tray, the physics, the party cup and the paper
 9. **Winning falls flat.** The strip says "You win!" but the dice screen still says "Tap your dice to cover them", with Rolled, Cover and Put a die in. Suggestion: a proper winner moment on the dice screen, with dice confetti, a sound (quieter with Calm motion), the winner's name and Play again.
 10. **Sideways, the dice get small.** They drop from 54px upright to 32px sideways, and 30px with Safari's bars, on a tray about 100px high. Suggestion: move the Round strip and dice count over to the button side and give the tray the full height.
 11. **iPad and Mac show a stretched phone.** iPad upright leaves the bottom third empty; on a Mac the hint is far from the dice and Settings is a phone-width sheet that hides Done. Suggestion: a bigger tray and dice on big screens, the hint and buttons grouped with the tray, and Settings as a centered two-column panel.
-12. **The table hides what you came for.** In round 1 the players form is open by default and pushes Undo to 1,187px down. Names cut off after about 8 letters though 12 are allowed. With 10 players the names and counts touch. Suggestion: keep the form closed, show Undo beside the log, and let names wrap or shrink. (The form now starts closed, done with drag to rearrange; the rest is still to do.)
+12. **The table hides what you came for.** In round 1 the players form is open by default and pushes Undo to 1,187px down. Names cut off after about 8 letters though 12 are allowed. With 10 players the names and counts touch. Suggestion: keep the form closed, show Undo beside the log, and let names wrap or shrink. (All done.)
 13. **New game lives in two places and behaves two ways.** The + asks in a sheet; Settings changes its label to "Tap again to start over". Suggestion: keep the + and remove the one in Settings. Rename the choices New Game and Cancel, because Apple advises against "Yes" and "Keep playing" style answers.
 14. **Settings jumps to the top.** Changing a switch near the bottom scrolls the sheet back up. If an iPhone refuses motion access, Shake to roll just stays Off with no explanation. Suggestion: keep your place, and say in a line why shake is unavailable.
 

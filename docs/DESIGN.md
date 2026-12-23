@@ -1,43 +1,45 @@
 # Liar's Dice design
 
-What the game looks like and how it behaves on screen, as of 23 December 2026 (version 1.5). The README lists every feature, `ARCHITECTURE.md` explains how the code fits together, and this page is the screens and the reasons behind them. The table's first mockup is the design canvas at https://claude.ai/artifact/HYTLqmmJZRqXQx2hZZw788 (it predates 1.4: see "Since the mockup" below).
+What the game looks like and how it behaves on screen, as of 23 December 2026 (version 1.6). The README lists every feature, `ARCHITECTURE.md` explains how the code fits together, and this page is the screens and the reasons behind them. The table's first mockup is the design canvas at https://claude.ai/artifact/HYTLqmmJZRqXQx2hZZw788 (it predates 1.4: see "Since the mockup" below).
 
-**Design review:** the 23 December 2026 design audit, `docs/DESIGN-AUDIT.md`, lists what to improve and what is done. This page describes version 1.5, which is live. The shared bar is `DESIGN-STANDARD.md` in Notion (Project Docs, All projects).
+**Design review:** the 23 December 2026 design audit, `docs/DESIGN-AUDIT.md`, lists what to improve and what is done. This page describes version 1.6, which is live. The shared bar is `DESIGN-STANDARD.md` in Notion (Project Docs, All projects).
 
 ## Principles
 
 - **Your phone is your dice and cup.** Everything on screen is about your own dice; bidding stays out loud at the real table.
 - **Game-night look from Pass & Roll:** a deep navy table, warm paper panels, sunny yellow buttons, a coral accent and a party cup in your color.
-- **One hand, big targets:** buttons aim for at least 44px and the main ones sit at the bottom, on a 375px-wide phone up to a desktop. (The color swatches fall a little short on small phones; that's in round 2 of the audit.)
+- **One hand, big targets:** buttons aim for at least 44px and the main ones sit at the bottom, on a 375px-wide phone up to a desktop. Small text on paper is at least 4.5 to 1, and the keyboard focus ring is dark on paper and yellow on the night sky.
 - **Mis-taps cost nothing:** losing a die takes two taps (who lost, then who won), and starting over always asks first. Undo takes back the last round.
 
 ## The dice screen
 
-- **Top bar:** the **Round** strip (round number and dice left around the table; tap it to open the table), then **+** (New game) and the **gear** (Settings) on the right. The + is greyed out until a game starts.
-- **Before the game (start panel):** Dice each (1 to 10, 5 by default, then your last count) and Players (2 to 10, including you) side by side; your own name ("Me" if left blank), then the others typed clockwise ("Your left", "Next", …, "Your right"); a row of chips for **who starts round 1**; then **Start game and roll 🎲**.
-- **During the game:** the 3D dice tray, with **Roll** and **Cover** / **Lift cup** below, and **Round over** under them. Round over asks who lost, then who won, for any player. When the game ends, a card names the winner and offers **Play again**.
+- **Top bar:** the name of the game, then **+** (New game) and the **gear** (Settings). The + is greyed out until a game starts. Under it, during a game, the **Round** strip (round number and dice left around the table; tap it to open the table) and your own dice count.
+- **Before the game (start panel):** Dice each (1 to 10, 5 by default, then your last count) and Players (2 to 10, including you) side by side, with **Start game and roll 🎲** right below. Under that, a folded **Names and who starts** row says what you used last time. Open it for your own name ("Me" if left blank), the others typed clockwise ("Your left", "Next", …, "Your right"), and a row of chips for **who starts round 1**. Start stays in view while you scroll through the names.
+- **During the game:** the 3D dice tray, with **Roll** and **Cover** / **Lift cup** below, and **Round over** under them. Round over asks who lost, then who won, for any player.
 - **One roll per round:** after you roll, the Roll button goes away and shaking does nothing, until someone loses a die. Flick to roll is off for now, because it was too easy to do by accident on a phone. Once your dice are covered, its place is taken by **Hold to peek**.
 - **The cup:** tap the dice (or Cover) and the cup slaps down; tap the cup (or Lift cup) to lift it. Hold the cup or **Hold to peek** and the cup rises clear of every die; it drops when you let go or leave the app.
 - **The cup's look:** light comes from the left. The rim, base and rings are all drawn from one cone shape seen a little from above, with a soft shine on the left, shade on the right and a little light bouncing back at the edge.
 - **Out of dice:** **Round over** and **See the table** stay, so you can keep the count for the others. A new game always asks first.
-- **A new round:** the round and the name of whoever starts it come up big over a dimmed screen for 2 seconds, then drift up and fade. In round 1 your dice roll as it fades. It never blocks a tap, and any tap or key sends it off early. With Calm motion on, it only fades. It doesn't show after Undo or when the game is over.
+- **A new round:** the round and the name of whoever starts it come up big over a dimmed screen for 2 seconds, then drift up and fade. In round 1 your dice roll as it fades. It never blocks a tap, and any tap or key sends it off early. With Calm motion on, it only fades. It doesn't show after Undo.
+- **Winning:** the winner's name comes up the same way, for about 3 seconds, while little dice in every color rain down, with fireworks if it's you and a fanfare if it isn't. The cup lifts by itself. Then a trophy card names the winner and offers **Play again**. With Calm motion on, a few dice fade in and out in place, with three soft notes.
+- **Fitting the screen:** the table gets whatever height the buttons don't need, so the main buttons are always in view. Upright, the buttons sit under the table. Sideways or on a wide screen, the table is on the left and everything else is on the right; on a sideways phone the table has the full height. Dice grow up to 96px on an iPad or Mac.
 
 ## The table
 
 - Everyone in a circle, you at the bottom and the others clockwise from your left, each with their dice count over their head. Players who are out are greyed.
 - The middle shows the round, the dice in play, and dice lost out of the total. The player who starts the round wears a **Starts** tag.
 - To end a round: tap who lost, then pick who won from the two players beside them. That second tap is the confirmation.
-- Below the circle: a log of each round, **Undo**, and **Players and names** (players and who starts until the first die is lost; names and their order any time). It starts closed. While it's open, a flatter circle stays at the top of the screen (beside the list on a sideways phone).
+- Below the circle: a log of each round with **Undo** beside it (it names the round it takes back), and **Players and names** (players and who starts until the first die is lost; names and their order any time). It starts closed. While it's open, a flatter circle stays at the top of the screen (beside the list on a sideways phone).
 - To rearrange, drag a name by its handle, or use the up and down arrow keys on the handle. The other rows make room, the "Your left" to "Your right" labels stay in place, and the circle follows as you drag. Letting go saves it; Escape cancels. The names before the game work the same way, without a circle. With Calm motion on, things jump instead of sliding.
-
-- **On a sideways phone** the circle fills the height on the left and everything else sits on the right. With more than 7 players, or sideways, players show as a count and a name.
+- **On a sideways phone** the circle fills the height on the left and everything else sits on the right. With more than 7 players, sideways, or on a short screen, players show as a count and a name.
+- Names are never cut off: two words take two lines, and a long word gets smaller letters. On an upright iPad the circle, counts and names are all bigger.
 
 ## Settings and sheets
 
 - While a sheet or the table is open, the dice screen underneath is switched off.
-- **Settings** (the gear) is a bottom sheet: dice color, cup color, Cup stickers, Shake to roll (Off, Light, Hard), Cover after every roll (on by default), Sound, Calm motion, How to play.
+- **Settings** (the gear) is a bottom sheet on a phone, and a two-column panel in the middle of the screen on an iPad sideways or a Mac. **Done** is always in view. It has dice color, cup color, Cup stickers, Shake to roll (Off, Light, Hard), Cover after every roll (on by default), Sound, Calm motion, How to play. If an iPhone won't share its motion, Shake to roll says why and how to allow it.
 - **Cup stickers** opens from Settings, with a back button. A big upright cup is where you drag stickers (or use the arrow keys, and Delete to remove one); a small cup beside it shows how they'll look over your dice. Smaller, Bigger, Turn and Remove work on the picked one, which has a dashed ring. Every sticker gets a white edge, so it shows on any cup color. Stickers bend around the cup, live as you drag: narrower toward the edges, following its curve, with the same shading, ridges and shine. **Keep stickers right side up** is here and in Settings once you have a sticker.
-- **Start a new game?** is a small sheet with **Yes, start over** and **Keep playing**; Escape or a tap outside keeps playing.
+- **Start a new game?** is a small sheet with **New game** and **Cancel**; Escape or a tap outside cancels. The + is the only way to it.
 
 ## Since the mockup
 

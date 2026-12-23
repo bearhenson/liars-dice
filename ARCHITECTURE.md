@@ -1,6 +1,6 @@
 # Liar's Dice architecture
 
-How the game is put together, as of 18 December 2026. The README describes every feature and CLAUDE.md has the file map; this page is how the parts fit. Big choices and why we made them are in `docs/adr/`.
+How the game is put together, as of 23 December 2026. The README describes every feature and CLAUDE.md has the file map; this page is how the parts fit. Big choices and why we made them are in `docs/adr/`.
 
 ## The big picture
 
@@ -12,7 +12,7 @@ Each player's phone is their own dice and cup. There is no shared table, server 
 | --- | --- | --- |
 | Engine | `src/engine/game.js`, `src/engine/table.js` | Pure: your dice count, max dice, start, roll, cover, lose a challenge, restore a save; and the table: players, names, who lost and won each round, round, dice in play, who starts. No DOM, no storage, and randomness only through an `rng` parameter, so tests can repeat a roll |
 | Pure helpers | `src/ui/physics.js`, `src/ui/shake.js`, `src/ui/colors.js` | Dice physics, turning phone motion into start / rattle / pour, and the dice colors. No DOM, so they're tested too |
-| Drawing and sound | `src/ui/table.js`, `src/ui/cups.js`, `src/ui/sound.js` | The 3D dice table, the SVG party cup, and Web Audio sounds made as they play |
+| Drawing and sound | `src/ui/table.js`, `src/ui/cups.js`, `src/ui/confetti.js`, `src/ui/sound.js` | The 3D dice table, the SVG party cup, the winner's shower of dice, and Web Audio sounds made as they play |
 | App | `src/ui/app.js`, `index.html`, `styles.css` | Screens, buttons and Settings; wires taps, flicks and shakes to the engine and saves to `localStorage` |
 | Offline shell | `sw.js`, `manifest.webmanifest`, `icons/` | The service worker caches every file in `FILES` under the name in `CACHE`; the manifest makes it a home-screen app |
 
@@ -31,7 +31,7 @@ Each player's phone is their own dice and cup. There is no shared table, server 
 ## A game on the table
 
 1. **Before the game:** Dice each (1 to 10) and Players (2 to 10, including you) sit side by side, then optional names (yours, "Me" if blank, then the others clockwise from your left), then who starts round 1 (`first` in the table, you by default). Start game locks the dice count and rolls.
-2. **The end of a round:** tap who lost, then who won. Only the loser's two nearest players still in can have won (`opponents`), and that second tap is the confirmation. `endRound` records both: the loser puts a die in, the round goes up (round = dice lost + 1), the winner starts the next round (`starter`), and rolling unlocks. It's the same round whether you end it on the table or with Round over on the dice screen. `callRound` in `app.js` then shows who starts in `#round-call`, above everything else.
+2. **The end of a round:** tap who lost, then who won. Only the loser's two nearest players still in can have won (`opponents`), and that second tap is the confirmation. `endRound` records both: the loser puts a die in, the round goes up (round = dice lost + 1), the winner starts the next round (`starter`), and rolling unlocks. It's the same round whether you end it on the table or with Round over on the dice screen. `callRound` in `app.js` then shows who starts in `#round-call`, above everything else, or hands over to `celebrate` when someone has won.
 3. **Undo:** `undoRound` takes back the last round, giving your die back if it was yours.
 4. **New game:** the + button, left of the Settings gear, always asks "Start a new game?" first. `restart` keeps the players, names and who starts. Players and who starts can change until the first die is lost; names can change any time.
 5. **Rearranging players:** `movePlayer` in `table.js` moves someone to another seat and carries their name, dice, past rounds and turn to start with them; you stay in seat 0. While you drag, `app.js` only slides the rows and the circle; the move is made and saved when you let go. Because players can move after a round, `restoreTable` no longer needs a past round's two players to sit side by side.
@@ -39,6 +39,10 @@ Each player's phone is their own dice and cup. There is no shared table, server 
 ## Sheets and the table view
 
 Settings, the New game question and the table are drawn in `#layer`. While one is open, `renderMenu` makes the game underneath `inert`, moves focus into the sheet, keeps your place when it redraws, and puts focus back when it closes.
+
+## Fitting the screen
+
+`styles.css` says how much height everything but the table needs (`--others`, set for each layout), which gives `.table-wrap` its `max-height`. `layout` in `table.js` reads that and picks the biggest tray and dice that fit. If you add a row to the dice screen, raise `--others` to match.
 
 ## Outside services
 

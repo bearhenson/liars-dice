@@ -14,7 +14,8 @@ import { DICE, COLOR_ORDER } from './colors.js';
 import { CUPS, cupSVG, cupHTML, paintCup } from './cups.js';
 import { toDrawing } from './cupshape.js';
 import { MAX_STICKERS, SIZE, TURN, cleanSticker, cleanStickers, stickerAt, stickerRing, placeSticker, firstEmoji, emojiPicture, picturePicture, filePicture } from './stickers.js';
-import { playHit, playTap, playLose, setMuted } from './sound.js';
+import { playHit, playTap, playLose, playLead, playFanfare, playFireworks, setMuted } from './sound.js';
+import { throwConfetti, stopConfetti } from './confetti.js';
 import { ShakeDetector, motionForce } from './shake.js';
 
 const SAVE_KEY = 'liarsdice.game.v1';
@@ -61,7 +62,7 @@ if (game.started && !tbl) {
   tbl = createTable({ players: DEFAULT_PLAYERS, dice: game.count + game.lost });
   for (let i = 0; i < game.lost; i++) tbl = endRound(tbl, 0, 1);
 }
-const ui = { busy: false, menu: false, view: 'dice', pick: null, ending: false, loser: null, askNew: false, peeking: false, shaking: false };
+const ui = { busy: false, menu: false, view: 'dice', pick: null, ending: false, loser: null, askNew: false, peeking: false, shaking: false, namesOpen: false, shakeBlocked: false };
 let table = null;
 let returnTo = null; // what to focus when a sheet or the table closes
 
@@ -88,9 +89,11 @@ function skeleton() {
           <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
         </button>
       </header>
-      <div class="table-col">
+      <div class="status">
         <div id="strip"></div>
         <div class="my-dice" id="my-dice"></div>
+      </div>
+      <div class="table-col">
         <div class="table-wrap"><div id="table"></div></div>
         <p class="table-hint" id="hint" aria-live="polite"></p>
       </div>
@@ -109,11 +112,11 @@ function hint() {
   if (ui.shaking) return 'Keep shaking… stop to pour them out!';
   if (ui.busy) return '';
   if (ui.peeking) return 'Peeking… let go to cover them again.';
-  const how = settings.shake !== 'off' ? 'Shake your phone to roll, or tap Roll.' : FLICK_TO_ROLL ? 'Tap Roll, or flick the table upward.' : 'Tap Roll.';
+  const how = settings.shake !== 'off' && !ui.shakeBlocked ? 'Shake your phone to roll, or tap Roll.' : FLICK_TO_ROLL ? 'Tap Roll, or flick the table upward.' : 'Tap Roll.';
   if (game.rolls === 0) return how;
   if (!rollLocked()) return `Round ${tbl ? round(tbl) : ''}: time to roll! ${how}`.replace(' :', ':');
   if (game.covered) return 'Hidden. Hold the button or the cup to peek.';
-  return 'Tap your dice to cover them before anyone sees!';
+  return 'Tap your dice to cover them up!';
 }
 
 function side() {
@@ -134,17 +137,22 @@ function side() {
             ${playersStepper(settings.players, true)}
           </div>
         </div>
-        <p class="note">Including you: <b>${settings.players * game.count} dice</b> on the table. Up to ${MAX_MAX_DICE} dice each. Once the game starts you can only lose dice.</p>
-        ${namesEditor(settings.players, settings.names)}
-        ${whoStarts(settings.players, settings.names, settings.first)}
+        <p class="note">Including you: <b>${settings.players * game.count} dice</b> on the table.</p>
       </section>
-      <button class="cta" data-action="start" ${ui.busy ? 'disabled' : ''}>Start game and roll 🎲</button>`;
+      <button class="cta start" data-action="start" ${ui.busy ? 'disabled' : ''}>Start game and roll 🎲</button>
+      <details class="who-row"${ui.namesOpen ? ' open' : ''}>
+        <summary class="ghost" data-action="togglenames"><span>Names and who starts<small>${namesLine()}</small></span></summary>
+        <section class="panel">
+          ${namesEditor(settings.players, settings.names)}
+          ${whoStarts(settings.players, settings.names, settings.first)}
+        </section>
+      </details>`;
   }
   if (tbl && isOver(tbl)) {
     const w = winner(tbl);
     return `
       <section class="panel out">
-        <div class="big">${w === 0 ? '🏆' : '🫗'}</div>
+        <div class="big">🏆</div>
         <h2>${w === 0 ? 'You win!' : `${name(w)} wins!`}</h2>
         <p>${plural(tbl.lost.length, 'round')} played.</p>
       </section>
@@ -186,6 +194,15 @@ function roundOver() {
     </section>`;
 }
 
+// What the folded "Names and who starts" row says: the names you used last time, and who starts.
+function namesLine() {
+  const typed = settings.names.slice(0, settings.players).map((v) => v?.trim()).filter(Boolean);
+  const f = settings.first;
+  const mine = settings.names[f]?.trim();
+  const starts = mine ? `${mine} starts` : f === 0 ? 'I start' : `Player ${f + 1} starts`;
+  return esc(`${starts} · ${typed.length ? typed.join(', ') : 'Names are optional'}`);
+}
+
 const esc = (v) => String(v).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const name = (i) => esc(seatName(tbl, i));
 
@@ -205,6 +222,14 @@ const seatPlace = (i, n) => (n === 2 ? 'Across' : i === 1 ? 'Your left' : i === 
 function seatSpot(i, n) {
   const a = Math.PI / 2 + (i * 2 * Math.PI) / n;
   return { left: `${(50 + 39 * Math.cos(a)).toFixed(2)}%`, top: `${(50 + 39 * Math.sin(a)).toFixed(2)}%` };
+}
+
+// A name under a seat. Two words can take two lines; one long word gets smaller letters (see .who).
+const longest = (v) => Math.max(...v.split(/\s+/).map((w) => [...w].length));
+function setWho(seat, v) {
+  const el = seat.querySelector('.who');
+  el.textContent = v;
+  el.style.setProperty('--len', longest(v));
 }
 
 // Names, going clockwise: seat 1 is the person on your left, the last seat the person on your right.
@@ -269,7 +294,7 @@ function tableView() {
         data-action="pickseat" data-seat="${i}" aria-label="${esc(label)}" ${out || over ? 'disabled' : ''}>
       <span class="count">${out ? 'Out' : n}</span>
       <svg class="person" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="12" r="7.5"/><path d="M4 34c0-8.5 6.3-13.5 14-13.5S32 25.5 32 34z"/></svg>
-      <span class="who">${name(i)}</span>
+      <span class="who" style="--len:${longest(seatName(tbl, i))}">${name(i)}</span>
       ${i === first ? '<span class="starts">Starts</span>' : ''}
     </button>`;
   }).join('');
@@ -293,18 +318,20 @@ function tableView() {
         ${!picked && !over ? `<p class="t-hint"><b>${startsText(first)}</b>, then clockwise.
           End of a round? Tap whoever lost a die. Every phone should say Round ${round(tbl)}, ${inPlay(tbl)} dice.</p>` : ''}
         ${over ? '<button class="cta" data-action="playagain">Play again</button>' : ''}
-        ${tbl.lost.length ? `<div class="log" aria-label="Who lost each round">${tbl.lost.map((s, k) => `<span>R${k + 1} ${name(s)}</span>`).join('')}</div>` : ''}
+        ${tbl.lost.length ? `<div class="history">
+          <div class="log" role="group" aria-label="Who lost each round">${tbl.lost.map((s, k) => `<span>R${k + 1} ${name(s)}</span>`).join('')}</div>
+          <button class="undo" data-action="undoround" aria-label="Undo round ${tbl.lost.length}: give ${last === 0 ? 'your' : `${name(last)}’s`} die back">Undo R${tbl.lost.length}</button>
+        </div>` : ''}
         <details class="edit-players"${ui.editOpen ? ' open' : ''}>
           <summary class="ghost" data-action="toggleedit">Players and names</summary>
           <div class="panel">
             <h2>Players</h2>
             ${playersStepper(tbl.players, !tbl.lost.length)}
-            <p class="note">${tbl.lost.length ? 'The number of players is set once a die has been lost. Start a New game (Settings) to change it.' : `Including you: <b>${total(tbl)} dice</b> on the table.`}</p>
+            <p class="note">${tbl.lost.length ? 'The number of players is set once a die has been lost. To change it, start a new game with + on your dice screen.' : `Including you: <b>${total(tbl)} dice</b> on the table.`}</p>
             ${namesEditor(tbl.players, tbl.names)}
             ${tbl.lost.length ? '' : whoStarts(tbl.players, tbl.names, tbl.first)}
           </div>
         </details>
-        <button class="ghost" data-action="undoround" ${tbl.lost.length ? '' : 'disabled'}>${tbl.lost.length ? `Undo: give ${last === 0 ? 'your' : `${name(last)}’s`} die back` : 'Undo'}</button>
       </div>
     </div>`;
 }
@@ -350,6 +377,12 @@ function update() {
 
 function drawGame() {
   document.getElementById('newgame-btn').disabled = !game.started; // nothing to start over before the game
+  const setup = app.querySelector('.game').classList;
+  if (setup.contains('setting-up') === game.started) {
+    // The buttons need a different amount of room now, so the table takes what's left.
+    setup.toggle('setting-up', !game.started);
+    table.layout();
+  }
   document.getElementById('strip').innerHTML = strip();
   document.getElementById('my-dice').innerHTML = myDice();
   document.getElementById('hint').textContent = hint();
@@ -388,8 +421,8 @@ function drawLayer() {
         <div class="grabber"></div>
         <h2 id="ask-new-title">Start a new game?</h2>
         <p>Everyone's dice go back to the start and the round goes back to 1. Your players and names are kept.</p>
-        <button class="danger" data-action="confirmnew">Yes, start over</button>
-        <button class="cta" data-action="cancelnew">Keep playing</button>
+        <button class="danger" data-action="confirmnew">New game</button>
+        <button class="cta" data-action="cancelnew">Cancel</button>
       </div>`;
     layer.querySelector('[data-action=cancelnew].cta')?.focus();
     return;
@@ -402,6 +435,7 @@ function drawLayer() {
     <div class="sheet${layer.querySelector('.sheet') ? '' : ' enter'}" role="dialog" aria-modal="true" aria-label="Settings" tabindex="-1">
       <div class="grabber"></div>
       <h2>Settings</h2>
+      <div class="cols"><div>
       <div class="row-btn colors">
         <span>🎲 Dice color</span>
         <span class="swatches" role="radiogroup" aria-label="Dice color">${COLOR_ORDER.map((c) => `
@@ -422,8 +456,9 @@ function drawLayer() {
         <span>✨ Cup stickers<small>${stickers.list.length ? `${plural(stickers.list.length, 'sticker')} on your cup.` : 'Add an emoji, a photo or a sticker.'}</small></span><span class="chev">›</span>
       </button>
       ${stickers.list.length ? uprightSwitch() : ''}
+      </div><div>
       <div class="row-btn seg-row">
-        <span>📳 Shake to roll<small>Shake your phone like the cup. The dice pour out when you stop.</small></span>
+        <span>📳 Shake to roll<small role="status">${ui.shakeBlocked ? SHAKE_BLOCKED : 'Shake your phone like the cup. The dice pour out when you stop.'}</small></span>
         <span class="seg" role="radiogroup" aria-label="Shake to roll">
           ${[['off', 'Off'], ['light', 'Light'], ['hard', 'Hard']].map(([v, l]) =>
             `<button role="radio" aria-checked="${settings.shake === v}" data-action="shake" data-v="${v}">${l}</button>`).join('')}
@@ -448,8 +483,8 @@ function drawLayer() {
           <p><b>The table</b> (tap the Round strip) keeps track of everyone's dice. Before the game, set the players and, if you like, their names going clockwise from your left. At the end of each round, tap whoever lost and then who won. Every phone keeps its own count, so call out the round and the dice left now and then to check they match.</p>
         </div>
       </details>
-      ${game.started ? `<button class="danger" data-action="asknew">New game</button>` : ''}
-      <button class="cta" data-action="closemenu">Done</button>
+      </div></div>
+      <div class="sheet-foot"><button class="cta" data-action="closemenu">Done</button></div>
     </div>`;
 }
 
@@ -462,17 +497,31 @@ async function animate(fn) {
 // A new round: whoever starts it comes up big on the screen, then fades away. It never blocks a
 // tap; touching anything (or a key) sends it off early. Resolves when it starts to fade.
 const CALL_MS = 2000;
+const WIN_MS = 3200;
 const callEl = document.getElementById('round-call');
 let endCall = null;
 function callRound() {
   endCall?.();
-  if (!tbl || isOver(tbl)) return Promise.resolve();
+  if (!tbl) return Promise.resolve();
+  if (isOver(tbl)) return celebrate();
   const s = starter(tbl);
   const mine = iOr(s) === 'I';
-  callEl.innerHTML = `<div><small>Round ${round(tbl)}</small> <strong>${mine ? 'I start' : name(s)}</strong>${mine ? '' : ' <span>starts</span>'}</div>`;
+  return showCall(`<small>Round ${round(tbl)}</small> <strong>${mine ? 'I start' : name(s)}</strong>${mine ? '' : ' <span>starts</span>'}`, CALL_MS);
+}
+// The last round: the winner's name instead, with dice confetti and a cheer.
+function celebrate() {
+  const w = winner(tbl);
+  if (game.covered) { setGame(setCovered(game, false)); table.uncover().then(update); } // nothing left to hide
+  throwConfetti({ calm: settings.calm });
+  if (settings.calm) playLead(); else if (w === 0) playFireworks(); else playFanfare();
+  buzz([30, 60, 30, 60, 80]);
+  return showCall(`<small>Game over</small> <strong>${w === 0 ? 'You win!' : name(w)}</strong>${w === 0 ? '' : ' <span>wins!</span>'}`, WIN_MS);
+}
+function showCall(html, ms) {
+  callEl.innerHTML = `<div>${html}</div>`;
   callEl.classList.add('show');
   return new Promise((done) => {
-    const timer = setTimeout(() => endCall?.(), CALL_MS);
+    const timer = setTimeout(() => endCall?.(), ms);
     endCall = () => { clearTimeout(timer); endCall = null; callEl.classList.remove('show'); done(); };
   });
 }
@@ -566,6 +615,11 @@ const actions = {
     ui.pick = null; playTap(); update(); renderMenu();
   },
   playagain: () => actions.newgame(),
+  togglenames: (el) => {
+    const row = el.parentElement;
+    ui.namesOpen = !row.open;
+    if (ui.namesOpen) requestAnimationFrame(() => row.scrollIntoView({ block: 'nearest', behavior: settings.calm ? 'auto' : 'smooth' }));
+  },
   toggleedit: (el) => { ui.editOpen = !el.parentElement.open; el.closest('.tview').classList.toggle('editing', ui.editOpen); },
   first: (el) => {
     const i = Number(el.dataset.first);
@@ -600,10 +654,10 @@ const actions = {
   },
   shake: (el) => {
     const v = el.dataset.v;
-    const apply = () => { settings.shake = v; saveSettings(); shaker.setLevel(v); playTap(); update(); renderMenu(); };
+    const apply = () => { ui.shakeBlocked = false; settings.shake = v; saveSettings(); shaker.setLevel(v); playTap(); update(); renderMenu(); };
     // iPhones ask permission before a page can feel the phone move.
     if (v !== 'off' && typeof DeviceMotionEvent?.requestPermission === 'function') {
-      DeviceMotionEvent.requestPermission().then((r) => { if (r === 'granted') apply(); }).catch(() => {});
+      DeviceMotionEvent.requestPermission().then((r) => { if (r === 'granted') apply(); else shakeRefused(); }).catch(shakeRefused);
       return;
     }
     apply();
@@ -611,12 +665,12 @@ const actions = {
   autocover: () => { settings.autoCover = !settings.autoCover; saveSettings(); playTap(); renderMenu(); },
   mute: () => { settings.muted = !settings.muted; setMuted(settings.muted); saveSettings(); playTap(); renderMenu(); },
   calm: () => { settings.calm = !settings.calm; saveSettings(); applyMotion(); playTap(); renderMenu(); },
-  // New game always asks first (the + and Settings), so a stray tap never wipes a game.
+  // New game always asks first, so a stray tap never wipes a game.
   asknew: () => { if (!game.started) return; clearConfirm(); ui.askNew = true; ui.menu = false; playTap(); renderMenu(); },
   cancelnew: () => { ui.askNew = false; playTap(); renderMenu(); },
   confirmnew: () => actions.newgame(),
   newgame: () => {
-    clearConfirm();
+    clearConfirm(); endCall?.(); stopConfetti();
     ui.menu = false; ui.askNew = false; ui.view = 'dice'; ui.pick = null;
     setGame(newGame(game));
     setTable(null); ui.editOpen = false;
@@ -642,6 +696,10 @@ function setPlayers(step) {
   if (game.started) setTable(setTablePlayers(tbl, settings.players, settings.names));
   update(); renderMenu();
 }
+
+// iPhones remember a "no" until the game is closed, so say how to change it.
+const SHAKE_BLOCKED = "Your phone isn't sharing its motion. Close the game, open it again and choose Allow.";
+function shakeRefused() { ui.shakeBlocked = true; update(); renderMenu(); }
 
 function clearConfirm() { ui.ending = false; ui.loser = null; }
 
@@ -710,7 +768,7 @@ function startDrag(e, grip) {
   drag = {
     id: e.pointerId, list, rows, from, to: from, scroller, y: e.clientY, startY: e.clientY, startScroll: scroller.scrollTop,
     pitch: rows.length > 1 ? box(rows[1]).top - box(rows[0]).top : box(rows[0]).height,
-    ring: layer.querySelector('.ring'), typed: rows.map((r) => r.querySelector('input').value.trim()),
+    ring: layer.querySelector('.ring') ?? app.querySelector('.start'), // what stays put above the list typed: rows.map((r) => r.querySelector('input').value.trim()),
   };
   grip.setPointerCapture?.(e.pointerId);
   document.activeElement?.blur?.(); // put the keyboard away
@@ -751,7 +809,7 @@ function previewOrder(d) {
     const seat = d.ring?.querySelector(`.seat[data-seat="${i}"]`);
     if (!seat) return;
     Object.assign(seat.style, seatSpot(at, n));
-    seat.querySelector('.who').textContent = d.typed[k] || `Player ${at + 1}`;
+    setWho(seat, d.typed[k] || `Player ${at + 1}`);
   });
 }
 
@@ -821,7 +879,7 @@ function stickerSheet() {
       </div>
       <p class="note left">${EMOJI_HELP}</p>`}
       ${stickers.list.length ? uprightSwitch() : ''}
-      <button class="cta" data-action="closemenu">Done</button>
+      <div class="sheet-foot"><button class="cta" data-action="closemenu">Done</button></div>
     </div>`;
 }
 
@@ -986,11 +1044,13 @@ document.addEventListener('input', (e) => {
   settings.names[seat] = v;
   saveSettings();
   for (const chip of document.querySelectorAll(`[data-first="${seat}"]`)) chip.textContent = v.trim() || (seat === 0 ? 'Me' : `Player ${seat + 1}`);
+  const line = app.querySelector('.who-row small');
+  if (line) line.innerHTML = namesLine();
   if (game.started && tbl && seat < tbl.players) {
     // Rename on the table too, without redrawing the form you're typing in.
     setTable({ ...tbl, names: tbl.names.map((n, i) => (i === seat ? v.replace(/\s+/g, ' ').trim() : n)) });
-    const who = layer.querySelector(`.seat[data-seat="${seat}"] .who`);
-    if (who) who.textContent = seatName(tbl, seat);
+    const spot = layer.querySelector(`.seat[data-seat="${seat}"]`);
+    if (spot) setWho(spot, seatName(tbl, seat));
     const starts = layer.querySelector('.t-hint b');
     if (starts && starter(tbl) === seat) starts.innerHTML = startsText(seat);
   }
@@ -1036,7 +1096,7 @@ function finishShake() {
 // iPhones forget the motion permission when Safari restarts: ask again on the first tap.
 if (typeof DeviceMotionEvent?.requestPermission === 'function') {
   window.addEventListener('pointerdown', () => {
-    if (settings.shake !== 'off') DeviceMotionEvent.requestPermission().catch(() => {});
+    if (settings.shake !== 'off') DeviceMotionEvent.requestPermission().then((r) => { if (r !== 'granted') shakeRefused(); }).catch(() => {});
   }, { once: true, capture: true });
 }
 
