@@ -7,7 +7,7 @@ import {
 } from '../engine/game.js';
 import {
   createTable, restoreTable, seatName, total, inPlay, round, counts, isOver, winner, starter,
-  opponents, endRound, undoRound, canRoll, markRolled, setFirst, setPlayers as setTablePlayers, movePlayer, seatAfterMove, MIN_PLAYERS, MAX_PLAYERS, DEFAULT_PLAYERS, MAX_NAME,
+  opponents, endRound, undoRound, canRoll, markRolled, unlockRoll, setFirst, setPlayers as setTablePlayers, movePlayer, seatAfterMove, MIN_PLAYERS, MAX_PLAYERS, DEFAULT_PLAYERS, MAX_NAME,
 } from '../engine/table.js';
 import { DiceTable } from './table.js';
 import { DICE, COLOR_ORDER } from './colors.js';
@@ -62,7 +62,7 @@ if (game.started && !tbl) {
   tbl = createTable({ players: DEFAULT_PLAYERS, dice: game.count + game.lost });
   for (let i = 0; i < game.lost; i++) tbl = endRound(tbl, 0, 1);
 }
-const ui = { busy: false, menu: false, view: 'dice', pick: null, ending: false, loser: null, askNew: false, peeking: false, shaking: false, namesOpen: false, shakeBlocked: false };
+const ui = { busy: false, menu: false, view: 'dice', pick: null, ending: false, loser: null, askNew: false, askUnlock: false, unlocked: 0, peeking: false, shaking: false, namesOpen: false, shakeBlocked: false };
 let table = null;
 let returnTo = null; // what to focus when a sheet or the table closes
 
@@ -71,7 +71,7 @@ const setTable = (t) => { tbl = t; save(TABLE_KEY, t); };
 // One roll per round: after you roll, rolling waits until the round ends (someone loses a die).
 const rollLocked = () => game.started && !!tbl && !canRoll(tbl);
 // A sheet or the table is open over your dice, so nothing underneath may change.
-const overlayOpen = () => ui.menu || ui.askNew || ui.view === 'table';
+const overlayOpen = () => ui.menu || ui.askNew || ui.askUnlock || ui.view === 'table';
 const saveSettings = () => save(SETTINGS_KEY, settings);
 
 // ================================================================== drawing
@@ -114,6 +114,7 @@ function hint() {
   if (ui.peeking) return 'Peeking… let go to cover them again.';
   const how = settings.shake !== 'off' && !ui.shakeBlocked ? 'Shake your phone to roll, or tap Roll.' : FLICK_TO_ROLL ? 'Tap Roll, or flick the table upward.' : 'Tap Roll.';
   if (game.rolls === 0) return how;
+  if (!rollLocked() && tbl && ui.unlocked === round(tbl)) return `Roll unlocked. ${how}`;
   if (!rollLocked()) return `Round ${tbl ? round(tbl) : ''}: time to roll! ${how}`.replace(' :', ':');
   if (game.covered) return 'Hidden. Hold the button or the cup to peek.';
   return 'Tap your dice to cover them up!';
@@ -179,7 +180,10 @@ function side() {
       <button class="cta cup-btn${game.covered ? ' lifted' : ''}" data-action="cup" ${ui.busy ? 'disabled' : ''}>${game.covered ? 'Lift cup' : 'Cover'}</button>
     </div>
     ${ui.ending ? roundOver() : `
-    <button class="ghost lose-btn" data-action="roundover" ${ui.busy ? 'disabled' : ''}>Round over</button>`}`;
+    <div class="round-row">
+      <button class="ghost lose-btn" data-action="roundover" ${ui.busy ? 'disabled' : ''}>Round over</button>
+      ${locked ? `<button class="mistake-btn" data-action="askunlock" ${ui.busy ? 'disabled' : ''}>Rolled by mistake?</button>` : ''}
+    </div>`}`;
 }
 
 // The end of a round, on the dice screen: who lost a die, then who won. The second tap confirms.
@@ -427,6 +431,22 @@ function drawLayer() {
     layer.querySelector('[data-action=cancelnew].cta')?.focus();
     return;
   }
+  if (ui.askUnlock) {
+    layer.innerHTML = `
+      <div class="scrim" data-action="cancelunlock"></div>
+      <div class="sheet confirm-new enter" role="alertdialog" aria-modal="true" aria-label="Unlock your roll?" aria-describedby="ask-unlock-why" tabindex="-1">
+        <div class="grabber"></div>
+        <h2>Unlock your roll?</h2>
+        <div id="ask-unlock-why">
+          <p class="only-mistakes"><b>Only for mistakes.</b> Everyone gets one roll per round. Use this only if you rolled by accident.</p>
+          <p>Tell the table first. Then roll again: your new dice replace these.</p>
+        </div>
+        <button class="danger" data-action="confirmunlock">It was a mistake, unlock</button>
+        <button class="cta" data-action="cancelunlock">Keep my roll</button>
+      </div>`;
+    layer.querySelector('[data-action=cancelunlock].cta')?.focus();
+    return;
+  }
   if (ui.view === 'table' && tbl) { layer.innerHTML = tableView(); return; }
   if (!ui.menu) { layer.innerHTML = ''; return; }
   if (ui.stickers) { layer.innerHTML = stickerSheet(); readyStickers(); return; }
@@ -669,6 +689,18 @@ const actions = {
   asknew: () => { if (!game.started) return; clearConfirm(); ui.askNew = true; ui.menu = false; playTap(); renderMenu(); },
   cancelnew: () => { ui.askNew = false; playTap(); renderMenu(); },
   confirmnew: () => actions.newgame(),
+  // An accidental roll: the one way to roll twice in a round. It always asks, and says it's only for mistakes.
+  askunlock: () => {
+    if (!rollLocked() || isOut(game) || ui.busy || table.busy || overlayOpen()) return;
+    clearConfirm(); ui.askUnlock = true; playTap(); renderMenu();
+  },
+  cancelunlock: () => { ui.askUnlock = false; playTap(); renderMenu(); },
+  confirmunlock: () => {
+    ui.askUnlock = false;
+    setTable(unlockRoll(tbl)); ui.unlocked = round(tbl);
+    playTap(); update(); renderMenu();
+    app.querySelector('[data-action=roll]')?.focus({ preventScroll: true });
+  },
   newgame: () => {
     clearConfirm(); endCall?.(); stopConfetti();
     ui.menu = false; ui.askNew = false; ui.view = 'dice'; ui.pick = null;
@@ -736,6 +768,7 @@ document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
   if (ui.ending && !overlayOpen()) { act('cancelwon'); return; }
   if (ui.askNew) act('cancelnew');
+  else if (ui.askUnlock) act('cancelunlock');
   else if (ui.stickers) act('closestickers');
   else if (ui.menu) act('closemenu');
   else if (ui.view === 'table') act('closetable');
@@ -768,7 +801,8 @@ function startDrag(e, grip) {
   drag = {
     id: e.pointerId, list, rows, from, to: from, scroller, y: e.clientY, startY: e.clientY, startScroll: scroller.scrollTop,
     pitch: rows.length > 1 ? box(rows[1]).top - box(rows[0]).top : box(rows[0]).height,
-    ring: layer.querySelector('.ring') ?? app.querySelector('.start'), // what stays put above the list typed: rows.map((r) => r.querySelector('input').value.trim()),
+    ring: layer.querySelector('.ring') ?? app.querySelector('.start'), // what stays put above the list
+    typed: rows.map((r) => r.querySelector('input').value.trim()),
   };
   grip.setPointerCapture?.(e.pointerId);
   document.activeElement?.blur?.(); // put the keyboard away

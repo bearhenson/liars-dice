@@ -16,7 +16,7 @@ Family members of different skill levels build this with Claude Code, and many a
 - **Keep `README.md` current** when a feature changes.
 - **Colors:** dice and cups come in red, blue, green, orange, black, white and purple. A new dice color needs pips that pass `tests/colors.test.js`.
 - **Dice count rule:** before the game starts the count can go up or down (1 to 10). After it starts it can only go down, one die per lost challenge.
-- **One roll per round:** after you roll, rolling (button, flick and shake) waits until the round ends on the table (someone loses a die).
+- **One roll per round:** after you roll, rolling (button, flick and shake) waits until the round ends on the table (someone loses a die). The only exception is **Rolled by mistake?**, which always asks first and says it's only for mistakes.
 
 ## Map
 - `index.html`, `styles.css`: the page and its look

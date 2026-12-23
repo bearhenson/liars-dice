@@ -249,6 +249,14 @@ h1, h2, p { margin: 0; }
 .controls .cta { flex: 1; }
 .controls .cta.roll { flex: 1.25; }
 .lose-btn { display: flex; align-items: center; justify-content: center; gap: 8px; }
+/* The exception to one roll per round: beside Round over, and quieter than it. */
+.round-row { display: flex; align-items: stretch; gap: 10px; }
+.round-row .ghost { flex: 1; min-width: 0; }
+.mistake-btn {
+  flex: 1; min-width: 0; min-height: 44px; margin-top: 12px; padding: 4px 6px; background: none; border: 0;
+  color: #d9d3f5; font-weight: 600; font-size: .95rem; text-decoration: underline; text-underline-offset: 3px;
+}
+.mistake-btn:disabled { opacity: .4; cursor: default; }
 @keyframes nudge { from { transform: scale(.94); } to { transform: scale(1); } }
 
 .panel {
@@ -404,6 +412,7 @@ div.row-btn.seg-row { flex-wrap: wrap; padding-block: 10px; }
   .side .panel { padding: 10px 12px; }
   .side .cta { min-height: 52px; padding-block: 8px; }
   .side .ghost { min-height: 46px; margin-top: 10px; }
+  .mistake-btn { margin-top: 10px; }
   .side .panel + .cta { margin-top: 10px; }
   .side:has(.who-won) .controls { display: none; } /* one question at a time, so it fits */
 }
@@ -615,6 +624,7 @@ div.row-btn.colors { display: block; padding: 10px 6px 8px; }
 /* The + button's "start over?" check. */
 .round-btn:disabled { opacity: .35; cursor: default; }
 .confirm-new p { color: #4d4762; line-height: 1.45; margin: -4px 0 14px; }
+.confirm-new .only-mistakes { margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; background: #ffe9e3; color: var(--ink); }
 .confirm-new .danger { margin-top: 0; }
 .confirm-new .cta { margin-top: 12px; }
 

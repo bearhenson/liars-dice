@@ -1,8 +1,8 @@
 # Liar's Dice design
 
-What the game looks like and how it behaves on screen, as of 23 December 2026 (version 1.6). The README lists every feature, `ARCHITECTURE.md` explains how the code fits together, and this page is the screens and the reasons behind them. The table's first mockup is the design canvas at https://claude.ai/artifact/HYTLqmmJZRqXQx2hZZw788 (it predates 1.4: see "Since the mockup" below).
+What the game looks like and how it behaves on screen, as of 23 December 2026 (version 1.7). The README lists every feature, `ARCHITECTURE.md` explains how the code fits together, and this page is the screens and the reasons behind them. The table's first mockup is the design canvas at https://claude.ai/artifact/HYTLqmmJZRqXQx2hZZw788 (it predates 1.4: see "Since the mockup" below).
 
-**Design review:** the 23 December 2026 design audit, `docs/DESIGN-AUDIT.md`, lists what to improve and what is done. This page describes version 1.6, which is live. The shared bar is `DESIGN-STANDARD.md` in Notion (Project Docs, All projects).
+**Design review:** the 23 December 2026 design audit, `docs/DESIGN-AUDIT.md`, lists what to improve and what is done. This page describes version 1.7. The shared bar is `DESIGN-STANDARD.md` in Notion (Project Docs, All projects).
 
 ## Principles
 
@@ -17,6 +17,7 @@ What the game looks like and how it behaves on screen, as of 23 December 2026 (v
 - **Before the game (start panel):** Dice each (1 to 10, 5 by default, then your last count) and Players (2 to 10, including you) side by side, with **Start game and roll 🎲** right below. Under that, a folded **Names and who starts** row says what you used last time. Open it for your own name ("Me" if left blank), the others typed clockwise ("Your left", "Next", …, "Your right"), and a row of chips for **who starts round 1**. Start stays in view while you scroll through the names.
 - **During the game:** the 3D dice tray, with **Roll** and **Cover** / **Lift cup** below, and **Round over** under them. Round over asks who lost, then who won, for any player.
 - **One roll per round:** after you roll, the Roll button goes away and shaking does nothing, until someone loses a die. Flick to roll is off for now, because it was too easy to do by accident on a phone. Once your dice are covered, its place is taken by **Hold to peek**.
+- **Rolled by mistake?** is the one exception. It shows beside Round over after you roll, as underlined text so it's quieter than the buttons. It opens a sheet, **Unlock your roll?**, with "Only for mistakes" in a pink box and a reminder to tell the table first. **Keep my roll** is the big yellow button; **It was a mistake, unlock** brings Roll back for one more roll. Escape or a tap outside keeps your roll.
 - **The cup:** tap the dice (or Cover) and the cup slaps down; tap the cup (or Lift cup) to lift it. Hold the cup or **Hold to peek** and the cup rises clear of every die; it drops when you let go or leave the app.
 - **The cup's look:** light comes from the left. The rim, base and rings are all drawn from one cone shape seen a little from above, with a soft shine on the left, shade on the right and a little light bouncing back at the edge.
 - **Out of dice:** **Round over** and **See the table** stay, so you can keep the count for the others. A new game always asks first.

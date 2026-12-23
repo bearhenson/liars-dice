@@ -9,7 +9,7 @@ Run `npm test` (Node 18 or later, nothing to install). It uses Node's built-in t
 | File | What it checks |
 | --- | --- |
 | `tests/game.test.js` | The dice count rules: start at the max, up and down only before the game starts, only down after, one die per lost challenge, out at zero; rolls give 1 to 6; Max dice stays between 1 and 10; saves come back and broken saves are repaired |
-| `tests/table.test.js` | The table: everyone starts the same, 2 to 10 players, names clockwise with blanks as Player N and you as Me, one die per round so round = lost + 1, you only lose to a neighbour still in, who starts round 1, the winner starts next, last with dice wins, one roll per round, undo, saves repaired, undoing your own lost die |
+| `tests/table.test.js` | The table: everyone starts the same, 2 to 10 players, names clockwise with blanks as Player N and you as Me, one die per round so round = lost + 1, you only lose to a neighbour still in, who starts round 1, the winner starts next, last with dice wins, one roll per round, unlocking an accidental roll, undo, saves repaired, undoing your own lost die |
 | `tests/physics.test.js` | Thrown dice land showing the rolled values, inside the tray, without overlapping, up to 10 dice, on a phone's tray and a Mac's |
 | `tests/shake.test.js` | Shake to roll: Off never starts, one bump doesn't roll, Light reacts sooner than Hard, rattle while shaking, pour after stopping, a pause between rolls, harder shakes throw harder |
 | `tests/colors.test.js` | Seven dice and cup colors, and pips with at least 4.5:1 contrast on every dice color |
