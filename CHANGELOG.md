@@ -2,7 +2,7 @@
 
 Changes players can see, newest first, in the [Keep a Changelog](https://keepachangelog.com) style. The version names match `docs/ROADMAP.md`. When you ship a change players will notice, add it under a new version with the date.
 
-## 1.6: Bigger table, easier start (being tried out, not live yet)
+## 1.6: Bigger table, easier start (2026-12-23)
 
 ### Added
 - Winning is a proper moment: the winner's name, a shower of dice and a cheer. Calm motion keeps it gentle.
