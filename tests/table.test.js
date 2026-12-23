@@ -21,9 +21,13 @@ test('players stay between 2 and 10', () => {
   assert.equal(createTable({ players: 40 }).players, MAX_PLAYERS);
 });
 
-test('names go clockwise from your left; blanks become Player N, and you are always You', () => {
-  const t = createTable({ players: 4, names: ['Me', '  Ana  ', '', 'A very long name indeed'] });
-  assert.equal(seatName(t, 0), 'You');
+test('names go clockwise from your left; blanks become Player N, and you are Me until you type your name', () => {
+  const t = createTable({ players: 4, names: ['', '  Ana  ', '', 'A very long name indeed'] });
+  assert.equal(seatName(t, 0), 'Me');
+  const named = createTable({ players: 4, names: [' Scott ', 'Ana'] });
+  assert.equal(seatName(named, 0), 'Scott');
+  assert.equal(seatName(restoreTable(JSON.parse(JSON.stringify(named))), 0), 'Scott', 'kept in a save');
+  assert.equal(seatName(movePlayer(named, 1, 3), 0), 'Scott', 'and when others move');
   assert.equal(seatName(t, 1), 'Ana');
   assert.equal(seatName(t, 2), 'Player 3');
   assert.equal(seatName(t, 3).length, 12);

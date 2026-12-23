@@ -168,7 +168,7 @@ function side() {
 
 // The end of a round, on the dice screen: who lost a die, then who won. The second tap confirms.
 function roundOver() {
-  if (ui.loser !== null) return whoWon(ui.loser, `${ui.loser === 0 ? 'You' : name(ui.loser)} lost. Who won?`);
+  if (ui.loser !== null) return whoWon(ui.loser, `${iOr(ui.loser)} lost. Who won?`);
   const c = counts(tbl);
   return `
     <section class="who-won" aria-label="Who lost">
@@ -189,6 +189,9 @@ function playersStepper(n, enabled) {
   </div>`;
 }
 
+// In a sentence, you're your name if you typed one, or "I".
+const iOr = (i) => (i === 0 && !tbl.names[0] ? 'I' : name(i));
+const startsText = (i) => (iOr(i) === 'I' ? 'I start' : `${name(i)} starts`);
 const seatPlace = (i, n) => (n === 2 ? 'Across' : i === 1 ? 'Your left' : i === n - 1 ? 'Your right' : 'Next');
 // Where seat i sits in the circle: you at the bottom, then clockwise.
 function seatSpot(i, n) {
@@ -199,8 +202,9 @@ function seatSpot(i, n) {
 // Names, going clockwise: seat 1 is the person on your left, the last seat the person on your right.
 function namesEditor(n, names) {
   return `
-    <h3>Names, going clockwise <small>(optional)</small></h3>
-    <p class="note left">Start with the person on your left and end with the person on your right.${n > 2 ? ' Drag the handles to rearrange.' : ''}</p>
+    <h3>Names <small>(optional)</small></h3>
+    <div class="name-row my-name${n > 2 ? ' lined-up' : ''}"><span>Me</span><input aria-label="My name" data-seat="0" value="${esc(names[0] ?? '')}" placeholder="Your name" maxlength="${MAX_NAME}" autocomplete="off" autocapitalize="words" enterkeyhint="next"></div>
+    <p class="note left">Then go clockwise. Start with the person on your left and end with the person on your right.${n > 2 ? ' Drag the handles to rearrange.' : ''}</p>
     <div class="names">${Array.from({ length: n - 1 }, (_, k) => {
       const i = k + 1;
       const who = esc(names[i] || `Player ${i + 1}`);
@@ -213,7 +217,7 @@ function namesEditor(n, names) {
 
 // Who starts round 1: picked before the game (after that, the winner of each round starts).
 function whoStarts(n, names, first) {
-  const label = (i) => (i === 0 ? 'You' : esc(names[i] || `Player ${i + 1}`));
+  const label = (i) => esc(names[i]?.trim() || (i === 0 ? 'Me' : `Player ${i + 1}`));
   return `
     <h3>Who starts round 1?</h3>
     <div class="first-pick" role="radiogroup" aria-label="Who starts round 1">${Array.from({ length: n }, (_, i) =>
@@ -277,8 +281,8 @@ function tableView() {
         ${seats}
       </div>
       <div class="below">
-        ${picked ? whoWon(ui.pick, `${ui.pick === 0 ? 'You' : name(ui.pick)} lost round ${round(tbl)}. Who won?`) : ''}
-        ${!picked && !over ? `<p class="t-hint"><b>${first === 0 ? 'You start' : `${name(first)} starts`}</b>, then clockwise.
+        ${picked ? whoWon(ui.pick, `${iOr(ui.pick)} lost round ${round(tbl)}. Who won?`) : ''}
+        ${!picked && !over ? `<p class="t-hint"><b>${startsText(first)}</b>, then clockwise.
           End of a round? Tap whoever lost a die. Every phone should say Round ${round(tbl)}, ${inPlay(tbl)} dice.</p>` : ''}
         ${over ? '<button class="cta" data-action="playagain">Play again</button>' : ''}
         ${tbl.lost.length ? `<div class="log" aria-label="Who lost each round">${tbl.lost.map((s, k) => `<span>R${k + 1} ${name(s)}</span>`).join('')}</div>` : ''}
@@ -939,19 +943,21 @@ document.addEventListener('keydown', (e) => {
   else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); ui.sticker = Number(el.dataset.sticker); act('removesticker'); }
 });
 
-// Names typed before the game (seat 1 is on your left, going clockwise). Saved as you type.
+// Names typed before the game (seat 0 is you, seat 1 is on your left, going clockwise). Saved as you type.
 document.addEventListener('input', (e) => {
   const seat = Number(e.target?.dataset?.seat);
-  if (!seat) return;
+  if (!Number.isInteger(seat)) return;
   const v = e.target.value.slice(0, MAX_NAME);
   settings.names[seat] = v;
   saveSettings();
-  for (const chip of document.querySelectorAll(`[data-first="${seat}"]`)) chip.textContent = v.trim() || `Player ${seat + 1}`;
+  for (const chip of document.querySelectorAll(`[data-first="${seat}"]`)) chip.textContent = v.trim() || (seat === 0 ? 'Me' : `Player ${seat + 1}`);
   if (game.started && tbl && seat < tbl.players) {
     // Rename on the table too, without redrawing the form you're typing in.
     setTable({ ...tbl, names: tbl.names.map((n, i) => (i === seat ? v.replace(/\s+/g, ' ').trim() : n)) });
     const who = layer.querySelector(`.seat[data-seat="${seat}"] .who`);
     if (who) who.textContent = seatName(tbl, seat);
+    const starts = layer.querySelector('.t-hint b');
+    if (starts && starter(tbl) === seat) starts.innerHTML = startsText(seat);
   }
 });
 

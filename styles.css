@@ -403,6 +403,8 @@ div.row-btn.colors { display: block; padding: 10px 14px 12px; }
 .name-row.held input { border-color: var(--sun-deep); box-shadow: 0 8px 20px rgba(38, 34, 63, .28); }
 .name-row.held .grip { color: var(--ink); }
 .calm .names.dragging .name-row { transition: none; }
+.my-name { margin: 10px 0; }
+.my-name.lined-up { padding-right: 48px; } /* ends level with the boxes that have a handle */
 .name-row input {
   flex: 1; width: 100%; min-width: 0; min-height: 46px; padding: 0 14px; border-radius: 14px; border: 2px solid var(--line);
   background: #fff; color: var(--ink); font: inherit; font-size: 1.05rem; font-weight: 800;

@@ -20,6 +20,7 @@ Changes players can see, newest first, in the [Keep a Changelog](https://keepach
 
 ### Changed
 - New game in Settings asks the same question as the + button.
+- At the table you're "Me" instead of "You", and you can type your own name.
 - At the table, Players and names starts closed. While it's open, the circle stays in view.
 
 ## 1.4: Table fixes (2026-12-18)

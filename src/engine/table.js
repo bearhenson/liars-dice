@@ -17,7 +17,7 @@ export const MAX_NAME = 12;
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const cleanName = (s) => (typeof s === 'string' ? s.replace(/\s+/g, ' ').trim().slice(0, MAX_NAME) : '');
 
-// names: one per seat; seat 0 (you) is ignored. Blank names show as "Player 2" and so on.
+// names: one per seat. Left blank, seat 0 (you) shows as "Me" and the others as "Player 2" and so on.
 // first: the seat that starts round 1 (0 is you).
 export function createTable({ players = DEFAULT_PLAYERS, dice = 5, names = [], first = 0 } = {}) {
   const n = clamp(Math.round(Number(players) || DEFAULT_PLAYERS), MIN_PLAYERS, MAX_PLAYERS);
@@ -26,14 +26,14 @@ export function createTable({ players = DEFAULT_PLAYERS, dice = 5, names = [], f
     first: f >= 0 && f < n ? f : 0,
     players: n,
     dice: clamp(Math.round(Number(dice) || 1), 1, 10),
-    names: Array.from({ length: n }, (_, i) => (i === 0 ? '' : cleanName(names[i]))),
+    names: Array.from({ length: n }, (_, i) => cleanName(names[i])),
     lost: [], // the seat that lost each round, in order
     won: [], // the seat that won each round
     rolled: 0, // the round you last rolled in (one roll per round)
   };
 }
 
-export const seatName = (t, i) => (i === 0 ? 'You' : t.names[i] || `Player ${i + 1}`);
+export const seatName = (t, i) => t.names[i] || (i === 0 ? 'Me' : `Player ${i + 1}`);
 export const total = (t) => t.players * t.dice;
 export const inPlay = (t) => total(t) - t.lost.length;
 export const round = (t) => t.lost.length + 1;

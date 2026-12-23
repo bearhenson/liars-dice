@@ -14,7 +14,7 @@ What the game looks like and how it behaves on screen, as of 23 December 2026 (v
 ## The dice screen
 
 - **Top bar:** the **Round** strip (round number and dice left around the table; tap it to open the table), then **+** (New game) and the **gear** (Settings) on the right. The + is greyed out until a game starts.
-- **Before the game (start panel):** Dice each (1 to 10, 5 by default, then your last count) and Players (2 to 10, including you) side by side; names typed clockwise ("Your left", "Next", …, "Your right"); a row of chips for **who starts round 1**; then **Start game and roll 🎲**.
+- **Before the game (start panel):** Dice each (1 to 10, 5 by default, then your last count) and Players (2 to 10, including you) side by side; your own name ("Me" if left blank), then the others typed clockwise ("Your left", "Next", …, "Your right"); a row of chips for **who starts round 1**; then **Start game and roll 🎲**.
 - **During the game:** the 3D dice tray, with **Roll** and **Cover** / **Lift cup** below, and **Round over** under them. Round over asks who lost, then who won, for any player. When the game ends, a card names the winner and offers **Play again**.
 - **One roll per round:** after you roll, the Roll button goes away and the flick and shake do nothing, until someone loses a die. Once your dice are covered, its place is taken by **Hold to peek**.
 - **The cup:** tap the dice (or Cover) and the cup slaps down; tap the cup (or Lift cup) to lift it. Hold the cup or **Hold to peek** and the cup rises clear of every die; it drops when you let go or leave the app.
