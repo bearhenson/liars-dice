@@ -3,7 +3,8 @@
 //
 // Cup colors live in CUPS: pick one in the Menu. A new color is just a new entry here.
 
-import { placeSticker } from './stickers.js';
+import { SHAPES, CURVE, RIDGES, SHINE, radius, toDrawing } from './cupshape.js';
+import { paintStickers } from './stickers.js';
 
 // Each color only needs its shading (left to right across the cup), the rolled lip,
 // the closed base seen from above, and the ridges.
@@ -54,65 +55,78 @@ for (const c of Object.values(CUPS)) c.inside ??= WHITE_INSIDE;
 
 let uid = 0;
 
+// [where across the cup, color], left to right.
 function gradient(id, stops) {
   return `<linearGradient id="${id}" x1="0" x2="1" y1="0" y2="0">${stops
-    .map((c, i) => `<stop offset="${((i / (stops.length - 1)) * 100).toFixed(0)}%" stop-color="${c}"/>`).join('')}</linearGradient>`;
+    .map(([at, c]) => `<stop offset="${at}%" stop-color="${c}"/>`).join('')}</linearGradient>`;
 }
 
-// Stickers sit on the side of the cup, trimmed where it curves away.
-const BODY = { up: 'M8 26 L42 222 Q100 240 158 222 L192 26 Z', down: 'M42 18 L8 184 Q100 210 192 184 L158 18 Z' };
-function stickerSVG(id, view, { list, upright }) {
-  if (!list.length) return '';
-  return `<clipPath id="${id}c"><path d="${BODY[view]}"/></clipPath><g clip-path="url(#${id}c)">${list.map((s, i) => {
-    const { size } = placeSticker(s, view, upright);
-    return `<g data-sticker="${i}" transform="${stickerTransform(s, view, upright)}"><image href="${s.src}" x="${-size / 2}" y="${-size / 2}" width="${size}" height="${size}"/></g>`;
-  }).join('')}</g>`;
-}
-export function stickerTransform(s, view, upright) {
-  const p = placeSticker(s, view, upright);
-  return `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${p.turn})`;
+const n1 = (n) => n.toFixed(1);
+
+// A ring around the front of the cup at d.
+function ring(view, d, lower = 0) {
+  const r = radius(view, d); const { x, y } = toDrawing(view, d, -Math.PI / 2);
+  return `M${n1(x)} ${n1(y + lower)} A${n1(r)} ${n1(r * CURVE)} 0 0 0 ${n1(200 - x)} ${n1(y + lower)}`;
 }
 
-const NO_STICKERS = { list: [], upright: false };
+function side(view) {
+  const { y0, r0 } = SHAPES[view];
+  return `M${100 - r0} ${y0} L${ring(view, 1).slice(1)} L${100 + r0} ${y0} Z`;
+}
 
-export function cupSVG(view = 'up', style = 'red', stickers = NO_STICKERS) {
+// The glossy streak, built from a few see-through strips so its edges are soft. It narrows with the cup.
+function shine(view) {
+  const strips = 6;
+  return Array.from({ length: strips }, (_, i) => {
+    const w = SHINE.wide * (1 - i / strips);
+    const [d0, d1] = view === 'up' ? [0.13, 0.95] : [0.08, 0.93];
+    const p = [[d0, -w], [d0, w], [d1, w], [d1, -w]].map(([d, a]) => toDrawing(view, d, SHINE.a + a));
+    return `<path d="M${p.map((q) => `${n1(q.x)} ${n1(q.y)}`).join(' L')} Z" fill="#fff" opacity="${(SHINE.strength / strips).toFixed(3)}"/>`;
+  }).join('');
+}
+
+export function cupSVG(view = 'up', style = 'red') {
   const c = CUPS[style] ?? CUPS.red;
   const id = `cup${++uid}`;
+  const [dark0, mid, light, mid2, dark1] = c.shade;
+  const { y0, r0, height } = SHAPES[view];
+  // Light comes from the left: bright there, darkest just before the right edge, with a little
+  // light bouncing back at the very edge.
+  const defs = `${gradient(`${id}b`, [[0, dark0], [9, mid], [28, light], [55, mid2], [90, dark1], [100, mid]])}
+    ${gradient(`${id}l`, [[0, mid], [27, c.lipLight], [50, c.lip], [90, mid2], [100, c.lip]])}
+    <linearGradient id="${id}v" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#fff" stop-opacity=".07"/><stop offset="35%" stop-color="#000" stop-opacity="0"/><stop offset="100%" stop-color="#000" stop-opacity=".3"/></linearGradient>
+    <linearGradient id="${id}i" x1=".15" x2=".6" y1="0" y2="1">`;
+  const body = `<path d="${side(view)}" fill="url(#${id}b)"/><path d="${side(view)}" fill="url(#${id}v)"/>
+    ${RIDGES[view].map((d) => `<path d="${ring(view, d)}" fill="none" stroke="${c.ridge}" stroke-width="3.5"/>
+      <path d="${ring(view, d, 3)}" fill="none" stroke="${c.ridgeLight}" stroke-width="1.6"/>`).join('')}
+    ${shine(view)}`;
+  const svg = (inner) => `<svg class="cup-svg" viewBox="0 0 200 ${height}" aria-hidden="true">${inner}</svg>`;
   if (view === 'up') {
-    // Mouth up. Seen a little from above, so the white inside shows.
-    return `<svg class="cup-svg" viewBox="0 0 200 236" aria-hidden="true">
-      <defs>${gradient(`${id}b`, c.shade)}
-        <radialGradient id="${id}i" cx="50%" cy="80%" r="70%">
-          <stop offset="0%" stop-color="${c.inside[0]}"/><stop offset="60%" stop-color="${c.inside[1]}"/><stop offset="100%" stop-color="${c.inside[2]}"/>
-        </radialGradient></defs>
-      <path d="${BODY.up}" fill="url(#${id}b)"/>
-      ${[150, 170, 190].map((y) => {
-        const k = (y - 26) / 196; const l = 8 + 34 * k; const r = 192 - 34 * k;
-        return `<path d="M${l + 2} ${y} Q100 ${y + 14} ${r - 2} ${y}" fill="none" stroke="${c.ridge}" stroke-width="3"/>
-          <path d="M${l + 3} ${y + 3} Q100 ${y + 17} ${r - 3} ${y + 3}" fill="none" stroke="${c.ridgeLight}" stroke-width="1.5"/>`;
-      }).join('')}
-      ${stickerSVG(id, 'up', stickers)}
-      <path d="M38 40 L58 205" stroke="rgba(255,255,255,.28)" stroke-width="9" stroke-linecap="round"/>
-      <ellipse cx="100" cy="26" rx="92" ry="20" fill="url(#${id}i)"/>
-      <ellipse cx="100" cy="26" rx="92" ry="20" fill="none" stroke="${c.lip}" stroke-width="7"/>
-      <path d="M12 24 Q100 2 188 24" fill="none" stroke="${c.lipLight}" stroke-width="2" opacity=".8"/>
-    </svg>`;
+    // Mouth up. Seen a little from above, so the white inside shows, darker further down.
+    return svg(`<defs>${defs}<stop offset="0%" stop-color="${c.inside[2]}"/><stop offset="45%" stop-color="${c.inside[1]}"/><stop offset="100%" stop-color="${c.inside[0]}"/></linearGradient></defs>
+      ${body}
+      <path d="${ring('up', 0.045)}" fill="none" stroke="#000" stroke-opacity=".22" stroke-width="7"/>
+      <ellipse cx="100" cy="${y0}" rx="${r0}" ry="${n1(r0 * CURVE)}" fill="url(#${id}i)"/>
+      <ellipse cx="100" cy="${y0 + 4}" rx="${r0 - 8}" ry="${n1(r0 * CURVE - 4)}" fill="#000" opacity=".1"/>
+      <ellipse cx="100" cy="${y0}" rx="${r0}" ry="${n1(r0 * CURVE)}" fill="none" stroke="url(#${id}l)" stroke-width="7.5"/>
+      <ellipse cx="100" cy="${y0 - 1.6}" rx="${r0 + 0.5}" ry="${n1(r0 * CURVE)}" fill="none" stroke="${c.lipLight}" stroke-width="1.6" opacity=".7"/>`);
   }
   // Upside down over the dice: the closed base on top, the rolled lip on the table.
-  return `<svg class="cup-svg" viewBox="0 0 200 206" aria-hidden="true">
-    <defs>${gradient(`${id}b`, c.shade)}</defs>
-    <path d="${BODY.down}" fill="url(#${id}b)"/>
-    <ellipse cx="100" cy="18" rx="58" ry="12" fill="${c.base}"/>
-    <ellipse cx="100" cy="18" rx="46" ry="8" fill="none" stroke="${c.ridge}" stroke-width="2"/>
-    <path d="M42 18 Q100 34 158 18" fill="none" stroke="${c.lipLight}" stroke-width="1.5" opacity=".6"/>
-    ${[46, 64, 82].map((y) => {
-      const k = (y - 18) / 166; const l = 42 - 34 * k; const r = 158 + 34 * k;
-      return `<path d="M${l + 2} ${y} Q100 ${y + 14} ${r - 2} ${y}" fill="none" stroke="${c.ridge}" stroke-width="3"/>
-        <path d="M${l + 3} ${y + 3} Q100 ${y + 17} ${r - 3} ${y + 3}" fill="none" stroke="${c.ridgeLight}" stroke-width="1.5"/>`;
-    }).join('')}
-    ${stickerSVG(id, 'down', stickers)}
-    <path d="M52 34 L28 172" stroke="rgba(255,255,255,.26)" stroke-width="10" stroke-linecap="round"/>
-    <path d="M8 184 Q100 210 192 184" fill="none" stroke="${c.lip}" stroke-width="9" stroke-linecap="round"/>
-    <path d="M10 180 Q100 205 190 180" fill="none" stroke="${c.lipLight}" stroke-width="2" opacity=".7"/>
-  </svg>`;
+  return svg(`<defs>${defs}<stop offset="0%" stop-color="${dark1}"/><stop offset="100%" stop-color="${c.base}"/></linearGradient></defs>
+    ${body}
+    <ellipse cx="100" cy="${y0}" rx="${r0}" ry="${n1(r0 * CURVE)}" fill="${c.base}"/>
+    <ellipse cx="100" cy="${y0}" rx="${r0 - 1}" ry="${n1(r0 * CURVE - 0.6)}" fill="none" stroke="url(#${id}l)" stroke-width="3"/>
+    <ellipse cx="100" cy="${y0 + 1.5}" rx="${r0 - 9}" ry="${n1(r0 * CURVE - 3)}" fill="url(#${id}i)"/>
+    <path d="${ring('down', 0.955)}" fill="none" stroke="#000" stroke-opacity=".25" stroke-width="7"/>
+    <path d="${ring('down', 1)}" fill="none" stroke="url(#${id}l)" stroke-width="9.5" stroke-linecap="round"/>
+    <path d="${ring('down', 1, -2.6)}" fill="none" stroke="${c.lipLight}" stroke-width="1.8" opacity=".65"/>`);
+}
+
+// The cup with its stickers wrapped around it: call paintCup on whatever you put this in.
+export function cupHTML(view, style, stickers) {
+  const { height } = SHAPES[view];
+  return `<span class="cup">${cupSVG(view, style)}${stickers?.list.length ? `<canvas class="cup-stickers" data-view="${view}" width="600" height="${height * 3}"></canvas>` : ''}</span>`;
+}
+export function paintCup(root, stickers, rough = false) {
+  for (const c of root.querySelectorAll('.cup-stickers')) paintStickers(c, c.dataset.view, stickers, rough);
 }

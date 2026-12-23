@@ -10,7 +10,7 @@ Changes players can see, newest first, in the [Keep a Changelog](https://keepach
 - A game over card on the dice screen, with Play again.
 - Drag names up and down to rearrange the players, before the game or at the table. The circle rearranges as you drag, and everyone keeps their dice.
 - Each round opens with the name of whoever starts it, big on the screen, which then fades away.
-- Stickers for your cup, in Settings: an emoji, a photo, or a sticker from your phone's emoji keyboard. Move, resize and turn up to 5. They turn upside down with the cup, or you can keep them right side up.
+- Stickers for your cup, in Settings: an emoji, a photo, or a sticker from your phone's emoji keyboard. Move, resize and turn up to 5. They turn upside down with the cup, or you can keep them right side up. They bend around the cup and share its light and shade.
 
 ### Fixed
 - Peeking now shows all your dice: the cup rises clear of them while you hold, also with Calm motion on.
@@ -21,6 +21,7 @@ Changes players can see, newest first, in the [Keep a Changelog](https://keepach
 
 ### Changed
 - New game in Settings asks the same question as the + button.
+- The cup looks rounder, with a curved rim, rings that follow its shape, a soft shine and shading.
 - Flicking the table no longer rolls: it was too easy to do by accident on a phone. Roll with the button or by shaking.
 - Cover after every roll is on by default. Phones that played before get it turned on once; turn it off in Settings and it stays off.
 - At the table you're "Me" instead of "You", and you can type your own name.

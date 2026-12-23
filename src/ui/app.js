@@ -11,8 +11,9 @@ import {
 } from '../engine/table.js';
 import { DiceTable } from './table.js';
 import { DICE, COLOR_ORDER } from './colors.js';
-import { CUPS, cupSVG, stickerTransform } from './cups.js';
-import { MAX_STICKERS, SIZE, TURN, cleanSticker, cleanStickers, stickerAt, firstEmoji, emojiPicture, picturePicture, filePicture } from './stickers.js';
+import { CUPS, cupSVG, cupHTML, paintCup } from './cups.js';
+import { toDrawing } from './cupshape.js';
+import { MAX_STICKERS, SIZE, TURN, cleanSticker, cleanStickers, stickerAt, stickerRing, placeSticker, firstEmoji, emojiPicture, picturePicture, filePicture } from './stickers.js';
 import { playHit, playTap, playLose, setMuted } from './sound.js';
 import { ShakeDetector, motionForce } from './shake.js';
 
@@ -372,14 +373,11 @@ function renderMenu() {
 
 // The stickers on the big cup in the sticker sheet can be picked and dragged.
 function readyStickers() {
-  layer.querySelectorAll('.sticker-cup [data-sticker]').forEach((g, i) => {
-    g.setAttribute('tabindex', '0'); g.setAttribute('role', 'button');
-    g.setAttribute('aria-label', `Sticker ${i + 1}. Drag, or use the arrow keys to move it.`);
-    g.setAttribute('aria-pressed', ui.sticker === i);
-    const r = Math.max(24, stickers.list[i].size / 2);
-    g.insertAdjacentHTML('beforeend', `<circle class="hit" r="${r}"/>`);
-  });
-  layer.querySelector('.sticker-cup svg')?.removeAttribute('aria-hidden');
+  paintCup(layer, stickers);
+  const svg = layer.querySelector('.sticker-cup svg');
+  svg.removeAttribute('aria-hidden');
+  svg.insertAdjacentHTML('beforeend', stickers.list.map((s, i) => `
+    <g data-sticker="${i}" tabindex="0" role="button" aria-pressed="${ui.sticker === i}" aria-label="Sticker ${i + 1}. Drag, or use the arrow keys to move it."><path class="hit" d="${ringPath(s)}"/></g>`).join(''));
 }
 
 function drawLayer() {
@@ -806,8 +804,8 @@ function stickerSheet() {
         <h2>Cup stickers</h2>
       </div>
       <div class="sticker-stage${stickers.list.length ? ' has' : ''}">
-        <figure class="sticker-cup">${cupSVG('up', settings.cupColor, stickers)}<figcaption>${stickers.list.length ? 'Drag to move' : 'Your cup'}</figcaption></figure>
-        <figure class="sticker-down" aria-hidden="true">${cupSVG('down', settings.cupColor, stickers)}<figcaption>Over your dice</figcaption></figure>
+        <figure class="sticker-cup">${cupHTML('up', settings.cupColor, stickers)}<figcaption>${stickers.list.length ? 'Drag to move' : 'Your cup'}</figcaption></figure>
+        <figure class="sticker-down" aria-hidden="true">${cupHTML('down', settings.cupColor, stickers)}<figcaption>Over your dice</figcaption></figure>
       </div>
       ${stickers.list.length ? `<div class="sticker-tools" role="group" aria-label="Change the picked sticker">
         <button data-action="smallersticker" ${s && s.size > SIZE.min ? '' : 'disabled'}>Smaller</button>
@@ -929,9 +927,18 @@ const cupPoint = (e) => {
   const svg = layer.querySelector('.sticker-cup svg');
   return new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse());
 };
-function showSticker(i, s) {
-  layer.querySelector(`.sticker-cup [data-sticker="${i}"]`)?.setAttribute('transform', stickerTransform(s, 'up', stickers.upright));
-  layer.querySelector(`.sticker-down [data-sticker="${i}"]`)?.setAttribute('transform', stickerTransform(s, 'down', stickers.upright));
+// The dashed ring around a sticker, which is also where you can grab it.
+const ringPath = (s) => `M${stickerRing(s, 'up', stickers.upright, Math.max(24, s.size / 2 + 3)).map((p) => `${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' L')} Z`;
+// Mid-drag: at most once a frame, however fast the moves come in.
+function showMoving() {
+  if (!moving || moving.frame) return;
+  moving.frame = requestAnimationFrame(() => {
+    if (!moving) return;
+    moving.frame = 0;
+    const { i, s } = moving;
+    layer.querySelector(`.sticker-cup [data-sticker="${i}"] .hit`)?.setAttribute('d', ringPath(s));
+    paintCup(layer, { ...stickers, list: stickers.list.map((o, k) => (k === i ? s : o)) }, true);
+  });
 }
 function pickSticker(i) {
   ui.sticker = i; ui.stickerNote = ''; renderMenu();
@@ -944,15 +951,15 @@ document.addEventListener('pointerdown', (e) => {
   // Mark it without redrawing: replacing what's under your finger would end the drag.
   ui.sticker = i; ui.stickerNote = '';
   layer.querySelectorAll('.sticker-cup [data-sticker]').forEach((g, k) => g.setAttribute('aria-pressed', k === i));
-  const at = cupPoint(e); const m = stickerTransform(stickers.list[i], 'up').match(/-?[\d.]+/g).map(Number);
-  moving = { id: e.pointerId, i, dx: m[0] - at.x, dy: m[1] - at.y, s: stickers.list[i] };
+  const at = cupPoint(e); const on = placeSticker(stickers.list[i], 'up'); const mid = toDrawing('up', on.d, on.a);
+  moving = { id: e.pointerId, i, dx: mid.x - at.x, dy: mid.y - at.y, s: stickers.list[i] };
   playTap();
 });
 document.addEventListener('pointermove', (e) => {
   if (moving?.id !== e.pointerId) return;
   const at = cupPoint(e);
   moving.s = { ...moving.s, ...stickerAt(at.x + moving.dx, at.y + moving.dy) };
-  showSticker(moving.i, moving.s);
+  showMoving();
 });
 for (const ev of ['pointerup', 'pointercancel']) document.addEventListener(ev, (e) => {
   if (moving?.id !== e.pointerId) return;

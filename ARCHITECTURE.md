@@ -26,7 +26,7 @@ Each player's phone is their own dice and cup. There is no shared table, server 
 
 ## Cup stickers
 
-`stickers.js` turns an emoji, a photo or a keyboard sticker into a small picture with a white edge, and works out where it goes on each cup (`placeSticker`): turned over with the cup, or the same way up on both. `cups.js` draws the stickers into the cup's SVG, so the shaking cup and the cup over the dice both show them. The box for the emoji keyboard is watched for changes, because Safari doesn't always announce a sticker. See `docs/adr/0005-stickers-stay-on-the-phone.md`.
+`stickers.js` turns an emoji, a photo or a keyboard sticker into a small picture with a white edge, and works out where it goes on each cup (`placeSticker`): turned over with the cup, or the same way up on both. `cups.js` draws the cup as SVG and puts a canvas over it for the stickers (`cupHTML`, then `paintCup`), so the shaking cup and the cup over the dice both show them. The cup's shape, a slice of a cone, lives in `cupshape.js`: the drawing and the stickers both use it, so they curve the same way. `paintStickers` works out, for each dot of the canvas, which spot on the cup it is and which part of the sticker is there. It runs only when the cup or its stickers change, not while the cup moves. The box for the emoji keyboard is watched for changes, because Safari doesn't always announce a sticker. See `docs/adr/0005-stickers-stay-on-the-phone.md`.
 
 ## A game on the table
 

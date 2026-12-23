@@ -18,6 +18,7 @@ What the game looks like and how it behaves on screen, as of 23 December 2026 (v
 - **During the game:** the 3D dice tray, with **Roll** and **Cover** / **Lift cup** below, and **Round over** under them. Round over asks who lost, then who won, for any player. When the game ends, a card names the winner and offers **Play again**.
 - **One roll per round:** after you roll, the Roll button goes away and shaking does nothing, until someone loses a die. Flick to roll is off for now, because it was too easy to do by accident on a phone. Once your dice are covered, its place is taken by **Hold to peek**.
 - **The cup:** tap the dice (or Cover) and the cup slaps down; tap the cup (or Lift cup) to lift it. Hold the cup or **Hold to peek** and the cup rises clear of every die; it drops when you let go or leave the app.
+- **The cup's look:** light comes from the left. The rim, base and rings are all drawn from one cone shape seen a little from above, with a soft shine on the left, shade on the right and a little light bouncing back at the edge.
 - **Out of dice:** **Round over** and **See the table** stay, so you can keep the count for the others. A new game always asks first.
 - **A new round:** the round and the name of whoever starts it come up big over a dimmed screen for 2 seconds, then drift up and fade. In round 1 your dice roll as it fades. It never blocks a tap, and any tap or key sends it off early. With Calm motion on, it only fades. It doesn't show after Undo or when the game is over.
 
@@ -35,7 +36,7 @@ What the game looks like and how it behaves on screen, as of 23 December 2026 (v
 
 - While a sheet or the table is open, the dice screen underneath is switched off.
 - **Settings** (the gear) is a bottom sheet: dice color, cup color, Cup stickers, Shake to roll (Off, Light, Hard), Cover after every roll (on by default), Sound, Calm motion, How to play.
-- **Cup stickers** opens from Settings, with a back button. A big upright cup is where you drag stickers (or use the arrow keys, and Delete to remove one); a small cup beside it shows how they'll look over your dice. Smaller, Bigger, Turn and Remove work on the picked one, which has a dashed ring. Every sticker gets a white edge, so it shows on any cup color. **Keep stickers right side up** is here and in Settings once you have a sticker.
+- **Cup stickers** opens from Settings, with a back button. A big upright cup is where you drag stickers (or use the arrow keys, and Delete to remove one); a small cup beside it shows how they'll look over your dice. Smaller, Bigger, Turn and Remove work on the picked one, which has a dashed ring. Every sticker gets a white edge, so it shows on any cup color. Stickers bend around the cup, live as you drag: narrower toward the edges, following its curve, with the same shading, ridges and shine. **Keep stickers right side up** is here and in Settings once you have a sticker.
 - **Start a new game?** is a small sheet with **Yes, start over** and **Keep playing**; Escape or a tap outside keeps playing.
 
 ## Since the mockup

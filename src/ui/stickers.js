@@ -2,13 +2,15 @@
 // Each one becomes a small picture with a white edge, kept on this phone and never sent anywhere.
 //
 // A sticker is { src, x, y, size, turn }: src is a picture as a data: URL. x (-1 to 1) goes left to
-// right across the cup, y (0 to 1) goes top to bottom with the cup upright (mouth up), size is how
+// right across the front of the cup, y (0 to 1) goes top to bottom with the cup upright (mouth up), size is how
 // wide it is in cup units (the cup is 200 wide), and turn is in degrees.
+
+import { SHAPES, CURVE, RIDGES, SHINE, radius, toDrawing, toCup } from './cupshape.js';
 
 export const MAX_STICKERS = 5;
 export const SIZE = { min: 34, max: 112, start: 78, step: 10 };
 export const TURN = 15;
-const EDGE = { x: 0.8, top: 0.24, bottom: 0.86 }; // keeps the middle of a sticker on the cup
+const EDGE = { x: 0.88, top: 0.24, bottom: 0.86 }; // keeps the middle of a sticker on the cup
 
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 const number = (n, fallback) => (Number.isFinite(n) ? n : fallback);
@@ -31,32 +33,35 @@ export function cleanStickers(saved) {
   return { list: list.map(cleanSticker).filter(Boolean).slice(0, MAX_STICKERS), upright: !!saved?.upright };
 }
 
-// The part of the cup you can stick things on, in each drawing in cups.js: left and right edges
-// at the top and at the bottom.
-const BODY = {
-  up: { y0: 26, y1: 222, half0: 92, half1: 58 },
-  down: { y0: 18, y1: 184, half0: 58, half1: 92 },
-};
-
-// Where a sticker goes on the drawing. Turning the cup over turns its stickers over with it,
-// unless they're set to stay right side up: then they look the same on both.
+// Where a sticker goes on the cup: d and a (see cupshape.js), how wide it is and how far it's turned.
+// Turning the cup over turns its stickers over with it, unless they're set to stay right side up:
+// then they look the same on both.
 export function placeSticker(s, view, upright = false) {
-  const b = BODY[view];
   const over = view === 'down' && !upright;
-  const down = over ? 1 - s.y : s.y;
+  const { y0, y1 } = SHAPES[view];
   return {
-    x: 100 + (over ? -s.x : s.x) * (b.half0 + (b.half1 - b.half0) * down),
-    y: b.y0 + (b.y1 - b.y0) * down,
-    size: s.size * ((b.y1 - b.y0) / 196),
+    d: over ? 1 - s.y : s.y,
+    a: Math.asin(over ? -s.x : s.x),
+    size: s.size * ((y1 - y0) / (SHAPES.up.y1 - SHAPES.up.y0)),
     turn: (s.turn + (over ? 180 : 0)) % 360,
   };
 }
 
 // The other way round, for dragging on the upright cup: a point on the drawing to a sticker's x and y.
 export function stickerAt(px, py) {
-  const b = BODY.up;
-  const y = clamp((py - b.y0) / (b.y1 - b.y0), EDGE.top, EDGE.bottom);
-  return { x: clamp((px - 100) / (b.half0 + (b.half1 - b.half0) * y), -EDGE.x, EDGE.x), y };
+  const { d, a } = toCup('up', px, py);
+  return { x: clamp(Math.sin(a), -EDGE.x, EDGE.x), y: clamp(d, EDGE.top, EDGE.bottom) };
+}
+
+// A circle drawn around a sticker, wrapped around the cup like the sticker is.
+export function stickerRing(s, view, upright, r) {
+  const p = placeSticker(s, view, upright);
+  const tall = SHAPES[view].y1 - SHAPES[view].y0;
+  return Array.from({ length: 40 }, (_, i) => {
+    const t = (i / 40) * Math.PI * 2;
+    const d = clamp(p.d + (r * Math.sin(t)) / tall, 0, 1);
+    return toDrawing(view, d, clamp(p.a + (r * Math.cos(t)) / radius(view, d), -1.55, 1.55));
+  });
 }
 
 // The first emoji in some text, whole (👨‍👩‍👧 and 🏳️‍🌈 are several characters), or null.
@@ -65,6 +70,97 @@ export function firstEmoji(text) {
     ? [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(text)].map((p) => p.segment)
     : [text.trim()];
   return parts.find((p) => /\p{Extended_Pictographic}|\p{Regional_Indicator}{2}|^[0-9#*]\uFE0F?\u20E3$/u.test(p)) ?? null;
+}
+
+// ---------- wrapping them around the cup (browser only) ----------
+const loaded = new Map(); // src to its pixels, or a promise of them
+
+function pixels(src) {
+  if (!loaded.has(src)) {
+    const img = new Image();
+    img.src = src;
+    loaded.set(src, img.decode().then(() => {
+      const [c, ctx] = canvas(img.naturalWidth, img.naturalHeight);
+      ctx.drawImage(img, 0, 0);
+      loaded.set(src, ctx.getImageData(0, 0, c.width, c.height));
+    }, () => loaded.set(src, null)));
+  }
+  return loaded.get(src);
+}
+
+// Paint every sticker onto a see-through canvas that sits over the cup. Straight away once the
+// pictures have been read. A rough one has fewer dots, so dragging keeps up.
+export function paintStickers(c, view, stickers, rough = false) {
+  const wide = rough ? 280 : 600;
+  if (c.width !== wide) { c.width = wide; c.height = (wide * SHAPES[view].height) / 200; }
+  c.stickers = stickers;
+  const waiting = stickers.list.map((s) => pixels(s.src)).filter((p) => p instanceof Promise);
+  if (!waiting.length) { wrap(c, view, stickers); return; }
+  Promise.all(waiting).then(() => { if (c.stickers === stickers) wrap(c, view, stickers); });
+}
+
+// For every dot of the drawing: which spot on the cup is it, and what part of the sticker is there?
+function wrap(c, view, { list, upright }) {
+  const ctx = c.getContext('2d');
+  const out = ctx.createImageData(c.width, c.height);
+  const to = out.data; const k = c.width / 200;
+  const { y0, y1, r0, r1 } = SHAPES[view]; const tall = y1 - y0;
+  for (const s of list) {
+    const pic = loaded.get(s.src);
+    if (!pic?.data) continue;
+    const { data: from, width: pw, height: ph } = pic;
+    const p = placeSticker(s, view, upright);
+    const edge = stickerRing(s, view, upright, p.size * 0.72);
+    const x0 = Math.max(0, Math.floor(Math.min(...edge.map((q) => q.x)) * k) - 1);
+    const xEnd = Math.min(c.width, Math.ceil(Math.max(...edge.map((q) => q.x)) * k) + 1);
+    const top = Math.max(0, Math.floor(Math.min(...edge.map((q) => q.y)) * k) - 1);
+    const yEnd = Math.min(c.height, Math.ceil(Math.max(...edge.map((q) => q.y)) * k) + 1);
+    const cos = Math.cos((p.turn * Math.PI) / 180); const sin = Math.sin((p.turn * Math.PI) / 180);
+    const zoom = Math.max(pw, ph) / p.size;
+    for (let py = top; py < yEnd; py++) {
+      for (let px = x0; px < xEnd; px++) {
+        const x = (px + 0.5) / k - 100; const y = (py + 0.5) / k - y0;
+        let d = y / tall; let r = r0; let across = 0; let front = 1;
+        for (let i = 0; i < 3; i++) {
+          r = r0 + (r1 - r0) * d; across = x / r;
+          front = Math.sqrt(Math.max(0, 1 - across * across));
+          d = (y - CURVE * r * front) / tall;
+        }
+        if (d < 0.05 || d > 0.96 || across <= -1 || across >= 1) continue;
+        const a = Math.asin(across);
+        const sx = r * (a - p.a); const sy = (d - p.d) * tall;
+        const u = (cos * sx + sin * sy) * zoom + pw / 2 - 0.5;
+        const v = (cos * sy - sin * sx) * zoom + ph / 2 - 0.5;
+        const u0 = Math.floor(u); const v0 = Math.floor(v);
+        if (u0 < -1 || v0 < -1 || u0 >= pw || v0 >= ph) continue;
+        // Blend the four nearest dots of the picture.
+        let R = 0, G = 0, B = 0, A = 0;
+        for (let j = 0; j < 4; j++) {
+          const ix = u0 + (j & 1); const iy = v0 + (j >> 1);
+          if (ix < 0 || iy < 0 || ix >= pw || iy >= ph) continue;
+          const at = (iy * pw + ix) * 4;
+          const w = (j & 1 ? u - u0 : 1 - u + u0) * (j >> 1 ? v - v0 : 1 - v + v0) * (from[at + 3] / 255);
+          R += from[at] * w; G += from[at + 1] * w; B += from[at + 2] * w; A += w;
+        }
+        if (A < 0.004) continue;
+        R /= A; G /= A; B /= A;
+        A *= Math.min(1, (1 - Math.abs(across)) * r * k); // smooth where the cup ends
+        // The same light as the cup: darker as it turns away, over the ridges and towards the table.
+        let shade = 0.5 + 0.5 * Math.cos((a + 0.45) * 0.86);
+        shade = Math.min(1, shade * 1.03) * (1 - 0.2 * Math.max(0, d - 0.35));
+        for (const g of RIDGES[view]) shade -= 0.16 * Math.max(0, 1 - Math.abs(d - g) * tall / 2.2);
+        const gloss = SHINE.strength * Math.max(0, 1 - Math.abs(a - SHINE.a) / SHINE.wide) * 0.8;
+        const lit = shade * (1 - gloss); const add = 255 * gloss;
+        const o = (py * c.width + px) * 4;
+        const under = (to[o + 3] / 255) * (1 - A); const all = A + under;
+        to[o] = ((R * lit + add) * A + to[o] * under) / all;
+        to[o + 1] = ((G * lit + add) * A + to[o + 1] * under) / all;
+        to[o + 2] = ((B * lit + add) * A + to[o + 2] * under) / all;
+        to[o + 3] = all * 255;
+      }
+    }
+  }
+  ctx.putImageData(out, 0, 0);
 }
 
 // ---------- making the picture (browser only) ----------

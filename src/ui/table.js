@@ -5,7 +5,7 @@
 // The table never decides a number. It is told what the dice show and animates to it.
 
 import { simulateThrow, restingOrientation, qMatrix, qRotate, qSlerp, FACE_ROT, FACE_NORMAL } from './physics.js';
-import { cupSVG } from './cups.js';
+import { cupHTML, paintCup } from './cups.js';
 import { DICE } from './colors.js';
 import { playThud, playLift } from './sound.js';
 
@@ -131,8 +131,9 @@ export class DiceTable {
     this.diceColor = dice;
     if (cup !== this.cupColor || stickers !== this.stickers) {
       this.cupColor = cup; this.stickers = stickers;
-      this.shaker.innerHTML = cupSVG('up', cup, stickers);
-      this.lid.innerHTML = cupSVG('down', cup, stickers);
+      this.shaker.innerHTML = cupHTML('up', cup, stickers);
+      this.lid.innerHTML = cupHTML('down', cup, stickers);
+      if (stickers) { paintCup(this.shaker, stickers); paintCup(this.lid, stickers); }
     }
   }
 
