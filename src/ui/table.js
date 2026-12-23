@@ -368,8 +368,9 @@ export class DiceTable {
     return cup;
   }
 
-  // Shake to roll: the cup comes out and keeps rattling for as long as the phone is shaken.
-  beginShake() {
+  // The cup comes out and keeps shaking until endShake. Shaking the phone makes its own noise, one
+  // rattle() per jolt; with `steady` (holding Roll) the dice clatter by themselves.
+  beginShake({ steady = false } = {}) {
     cancelAnimationFrame(this.anim);
     this.busy = true;
     this.shaking = true;
@@ -385,6 +386,11 @@ export class DiceTable {
       }
       this.layer.classList.add('in-cup');
       if (this.shaking) this.el.classList.add('cup-shake');
+      if (steady && this.shaking) {
+        // Louder at each end of the cup's swing, so a long shake has a beat instead of a buzz.
+        let n = 0;
+        this.steady = setInterval(() => this.rattle((n++ % 2 ? 0.1 : 0.6) + Math.random() * 0.35), 80);
+      }
     })();
     return this.shakeReady;
   }
@@ -397,6 +403,7 @@ export class DiceTable {
   // The shaking stopped: the cup tips and the dice pour out, landing on `values`.
   async endShake(values, power = 1) {
     await this.shakeReady;
+    clearInterval(this.steady);
     this.shaking = false;
     this.dice.forEach((d, i) => { d.value = values[i]; });
     this.el.classList.remove('cup-shake');

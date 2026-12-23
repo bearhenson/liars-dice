@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ShakeDetector, SHAKE_FORCE } from '../src/ui/shake.js';
+import { ShakeDetector, RollHold, SHAKE_FORCE } from '../src/ui/shake.js';
 
 test('off never starts a shake', () => {
   const s = new ShakeDetector('off');
@@ -37,16 +37,15 @@ test('the cup rattles while you keep shaking and pours soon after you stop', () 
   assert.equal(s.tick(1950), false, 'only once');
 });
 
-test('a shake rattles for at least half a second, and pours by itself after 5 seconds', () => {
+test('a shake rattles for at least half a second, and has no time limit', () => {
   const s = new ShakeDetector('light');
   s.feed(20, 0); s.feed(20, 10);
   assert.equal(s.tick(400), false);
   assert.equal(s.tick(600), true);
   const long = new ShakeDetector('light');
   long.feed(20, 0); long.feed(20, 10);
-  let poured = -1;
-  for (let t = 20; t <= 6000; t += 20) { long.feed(20, t); if (long.tick(t)) { poured = t; break; } }
-  assert.ok(poured >= 5000 && poured < 5100, `poured at ${poured}`);
+  for (let t = 20; t <= 60000; t += 20) { long.feed(20, t); assert.equal(long.tick(t), false, `still shaking at ${t}`); }
+  assert.equal(long.tick(60400), true, 'pours once you stop');
 });
 
 test('after a roll it waits a moment before another shake can start', () => {
@@ -61,4 +60,30 @@ test('a harder shake throws harder', () => {
   const big = new ShakeDetector('light'); big.feed(40, 0); big.feed(40, 10);
   assert.ok(big.power() > soft.power());
   assert.ok(soft.power() >= 0.85 && big.power() <= 1.45);
+});
+
+test('a quick tap on Roll is not a hold', () => {
+  const h = new RollHold();
+  h.press(0);
+  assert.equal(h.tick(100), false);
+  h.release();
+  assert.equal(h.tick(400), false);
+  assert.equal(h.shaking(400), false);
+});
+
+test('holding Roll shakes until you let go, however long that is', () => {
+  const h = new RollHold();
+  h.press(1000);
+  assert.equal(h.tick(1240), true);
+  assert.equal(h.tick(1280), false, 'starts only once');
+  for (let t = 1300; t <= 61000; t += 500) assert.equal(h.shaking(t), true, `still shaking at ${t}`);
+  h.release();
+  assert.equal(h.shaking(61001), false, 'pours when you let go');
+});
+
+test('a short hold still gets a proper shake', () => {
+  const h = new RollHold();
+  h.press(0); h.tick(240); h.release();
+  assert.equal(h.shaking(900), true);
+  assert.equal(h.shaking(1600), false);
 });

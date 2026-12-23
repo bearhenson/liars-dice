@@ -18,11 +18,12 @@ Each player's phone is their own dice and cup. There is no shared table, server 
 
 ## A roll, start to finish
 
-1. A tap on Roll, an upward flick (off for now: `FLICK_TO_ROLL` in `app.js`), or a shake (via `shake.js`) asks the engine to roll, but only once per round: `canRoll` in `table.js` says no until someone loses a die, and `markRolled` stores the round you rolled in as `rolled`. While it's locked the Roll button is hidden and the flick and shake do nothing. Changing the number of players (`setPlayers`) keeps the roll. The one exception is Rolled by mistake?: after its question, `unlockRoll` sets `rolled` back a round so you can roll once more. See `docs/adr/0006-unlock-an-accidental-roll.md`.
+1. A tap on Roll, holding Roll (via `RollHold` in `shake.js`), an upward flick (off for now: `FLICK_TO_ROLL` in `app.js`), or a shake (via `shake.js`) asks the engine to roll, but only once per round: `canRoll` in `table.js` says no until someone loses a die, and `markRolled` stores the round you rolled in as `rolled`. While it's locked the Roll button is hidden and the flick and shake do nothing. Changing the number of players (`setPlayers`) keeps the roll. The one exception is Rolled by mistake?: after its question, `unlockRoll` sets `rolled` back a round so you can roll once more. See `docs/adr/0006-unlock-an-accidental-roll.md`.
 2. The engine picks each die's value with `rng` and returns the new state.
-3. `physics.js` throws the dice so they tumble and land showing those values, inside the tray, without overlapping; `table.js` draws it and `sound.js` plays the clacks.
-4. Cover, or a tap on the dice, brings the cup down; a tap on the cup lifts it, and holding the cup or the Hold to peek button peeks. `table.js` works out how far the cup must rise to clear the dice (`--peek`).
-5. `app.js` saves the game and settings to `localStorage` (`liarsdice.game.v1`, `liarsdice.table.v1`, `liarsdice.settings.v1`, which also holds the players and names for the next game), so a reload picks up where you were. Cup stickers are saved on their own in `liarsdice.stickers.v1`, because pictures are big.
+3. For a hold or a shake, the cup rattles until the finger lifts and the phone is still (`startShake` and `finishShake` in `app.js`). The dice were already picked and saved when it began, so closing the game mid-shake can't get a new roll.
+4. `physics.js` throws the dice so they tumble and land showing those values, inside the tray, without overlapping; `table.js` draws it and `sound.js` plays the clacks.
+5. Cover, or a tap on the dice, brings the cup down; a tap on the cup lifts it, and holding the cup or the Hold to peek button peeks. `table.js` works out how far the cup must rise to clear the dice (`--peek`).
+6. `app.js` saves the game and settings to `localStorage` (`liarsdice.game.v1`, `liarsdice.table.v1`, `liarsdice.settings.v1`, which also holds the players and names for the next game), so a reload picks up where you were. Cup stickers are saved on their own in `liarsdice.stickers.v1`, because pictures are big.
 
 ## Cup stickers
 

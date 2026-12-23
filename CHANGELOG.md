@@ -2,6 +2,14 @@
 
 Changes players can see, newest first, in the [Keep a Changelog](https://keepachangelog.com) style. The version names match `docs/ROADMAP.md`. When you ship a change players will notice, add it under a new version with the date.
 
+## 1.8: Keep shaking (2026-12-23)
+
+### Added
+- Hold Roll to keep shaking: the cup rattles for as long as you hold the button, and the dice pour out when you let go. A quick tap still rolls the usual way.
+
+### Changed
+- Shake to roll has no time limit: the dice rattle for as long as you shake your phone. They used to pour out after 5 seconds.
+
 ## 1.7: Unlock an accidental roll (2026-12-23)
 
 ### Added

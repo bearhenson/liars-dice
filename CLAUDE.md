@@ -26,7 +26,7 @@ Family members of different skill levels build this with Claude Code, and many a
 - `src/ui/cupshape.js`: the cup's shape (pure maths), shared by the drawing and its stickers so both curve the same way
 - `src/ui/colors.js`: the 7 dice colors (`DICE`: body, pip and edge colors) and the color order shown in Settings
 - `src/ui/stickers.js`: cup stickers: making the picture from an emoji, photo or keyboard sticker, where it goes on each cup, and bending it around the cup (tested in `tests/stickers.test.js`)
-- `src/ui/shake.js`: Shake to roll: turns the phone's motion into start / rattle / pour (pure, tested in `tests/shake.test.js`)
+- `src/ui/shake.js`: Shake to roll: turns the phone's motion into start / rattle / pour, and tells holding Roll (keeps shaking) from a tap (pure, tested in `tests/shake.test.js`)
 - `src/ui/physics.js`: dice physics, copied from Pass & Roll; tested in `tests/physics.test.js`
 - `src/ui/sound.js`: Web Audio sound effects (dice from Pass & Roll, plus cup thump, lift and lose sounds)
 - `src/ui/confetti.js`: the shower of dice when someone wins

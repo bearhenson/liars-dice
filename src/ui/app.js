@@ -14,9 +14,9 @@ import { DICE, COLOR_ORDER } from './colors.js';
 import { CUPS, cupSVG, cupHTML, paintCup } from './cups.js';
 import { toDrawing } from './cupshape.js';
 import { MAX_STICKERS, SIZE, TURN, cleanSticker, cleanStickers, stickerAt, stickerRing, placeSticker, firstEmoji, emojiPicture, picturePicture, filePicture } from './stickers.js';
-import { playHit, playTap, playLose, playLead, playFanfare, playFireworks, setMuted } from './sound.js';
+import { audioContext, playHit, playTap, playLose, playLead, playFanfare, playFireworks, setMuted } from './sound.js';
 import { throwConfetti, stopConfetti } from './confetti.js';
-import { ShakeDetector, motionForce } from './shake.js';
+import { ShakeDetector, RollHold, motionForce } from './shake.js';
 
 const SAVE_KEY = 'liarsdice.game.v1';
 const SETTINGS_KEY = 'liarsdice.settings.v1';
@@ -109,13 +109,14 @@ function myDice() {
 function hint() {
   if (!game.started) return 'Pick the dice and the players, then start.';
   if (isOut(game) || (tbl && isOver(tbl))) return '';
-  if (ui.shaking) return 'Keep shaking… stop to pour them out!';
+  if (ui.shaking && rollHold.pressed) return 'Keep holding… let go to pour them out!';
+  if (ui.shaking) return shaker.active ? 'Keep shaking… stop to pour them out!' : '';
   if (ui.busy) return '';
   if (ui.peeking) return 'Peeking… let go to cover them again.';
-  const how = settings.shake !== 'off' && !ui.shakeBlocked ? 'Shake your phone to roll, or tap Roll.' : FLICK_TO_ROLL ? 'Tap Roll, or flick the table upward.' : 'Tap Roll.';
+  const how = settings.shake !== 'off' && !ui.shakeBlocked ? 'Shake your phone, or hold Roll.' : FLICK_TO_ROLL ? 'Hold Roll to shake, or flick the table upward.' : 'Tap Roll, or hold it to shake.';
   if (game.rolls === 0) return how;
   if (!rollLocked() && tbl && ui.unlocked === round(tbl)) return `Roll unlocked. ${how}`;
-  if (!rollLocked()) return `Round ${tbl ? round(tbl) : ''}: time to roll! ${how}`.replace(' :', ':');
+  if (!rollLocked()) return tbl ? `Round ${round(tbl)}: ${how[0].toLowerCase()}${how.slice(1)}` : how;
   if (game.covered) return 'Hidden. Hold the button or the cup to peek.';
   return 'Tap your dice to cover them up!';
 }
@@ -390,7 +391,8 @@ function drawGame() {
   document.getElementById('strip').innerHTML = strip();
   document.getElementById('my-dice').innerHTML = myDice();
   document.getElementById('hint').textContent = hint();
-  document.getElementById('side').innerHTML = side();
+  // While Roll is held, leave the buttons alone: replacing the button would lose the press.
+  if (!(ui.shaking && rollHold.pressed)) document.getElementById('side').innerHTML = side();
 }
 
 // Sheets and the table. While one is open the game underneath is switched off (inert), focus
@@ -478,7 +480,7 @@ function drawLayer() {
       ${stickers.list.length ? uprightSwitch() : ''}
       </div><div>
       <div class="row-btn seg-row">
-        <span>📳 Shake to roll<small role="status">${ui.shakeBlocked ? SHAKE_BLOCKED : 'Shake your phone like the cup. The dice pour out when you stop.'}</small></span>
+        <span>📳 Shake to roll<small role="status">${ui.shakeBlocked ? SHAKE_BLOCKED : 'Shake your phone like the cup, for as long as you like. The dice pour out when you stop.'}</small></span>
         <span class="seg" role="radiogroup" aria-label="Shake to roll">
           ${[['off', 'Off'], ['light', 'Light'], ['hard', 'Hard']].map(([v, l]) =>
             `<button role="radio" aria-checked="${settings.shake === v}" data-action="shake" data-v="${v}">${l}</button>`).join('')}
@@ -740,6 +742,7 @@ function act(name, arg) { return actions[name]?.(arg); }
 document.addEventListener('click', (e) => {
   const el = e.target.closest('[data-action]');
   if (!el || !(app.contains(el) || layer.contains(el)) || el.disabled) return;
+  if (ui.shaking) return; // the dice are in the cup: nothing else happens until they pour out
   act(el.dataset.action, el);
 });
 // Hold to peek: the dice show only while the button is held, by finger, mouse, Space or Enter.
@@ -1093,22 +1096,30 @@ document.addEventListener('input', (e) => {
 render();
 
 // ================================================================== shake to roll
-// Shake the phone like the cup: it rattles for as long as you shake, then pours when you stop.
+// Shake the phone like the cup, or hold the Roll button: it rattles for as long as you keep going,
+// then pours when you stop. Do both and it pours when both have stopped.
 const shaker = new ShakeDetector(settings.shake);
+const rollHold = new RollHold();
 const canShake = () => game.started && !isOut(game) && !overlayOpen() && !ui.busy && !table.busy && !rollLocked();
 
 window.addEventListener('devicemotion', (e) => {
   if (settings.shake === 'off' || (!ui.shaking && !canShake())) return;
   const force = motionForce(e);
   const ev = shaker.feed(force, performance.now());
-  if (ev === 'start') startShake();
-  else if (ev === 'rattle') table.rattle(force / 40);
+  if (ev === 'start' && !ui.shaking) startShake();
+  else if (ev) table.rattle(force / 40);
 });
 
-setInterval(() => { if (shaker.tick(performance.now()) && ui.shaking) finishShake(); }, 40);
+setInterval(() => {
+  const t = performance.now();
+  if (rollHold.tick(t)) startShake(true);
+  shaker.tick(t);
+  if (ui.shaking && !shaker.active && !rollHold.shaking(t)) finishShake();
+}, 40);
 
-function startShake() {
-  if (!canShake()) { shaker.reset(); return; }
+function startShake(holding = false) {
+  if (!canShake()) { shaker.reset(); rollHold.reset(); return; }
+  if (holding) shaker.reset(); else rollHold.reset();
   endCall?.();
   clearConfirm();
   setGame(roll(game));
@@ -1116,16 +1127,52 @@ function startShake() {
   ui.shaking = true; ui.busy = true;
   buzz(15);
   update();
-  table.beginShake();
+  if (holding) app.querySelector('[data-action=roll]')?.classList.add('held'); // stays pressed in
+  table.beginShake({ steady: holding });
 }
 
 function finishShake() {
   ui.shaking = false;
+  rollHold.reset();
+  const power = shaker.peak ? shaker.power() : 1; // no peak: the phone itself was never shaken
   animate(async () => {
-    await table.endShake(game.values, shaker.power());
+    await table.endShake(game.values, power);
     if (settings.autoCover) { await table.cover(); setGame(setCovered(game, true)); }
   });
 }
+
+// Hold Roll to keep shaking, by finger, mouse, Space or Enter. A quick tap is left to the button's
+// own click, which rolls the usual way.
+const ROLL_BTN = '[data-action=roll]:not(:disabled)';
+let holdBy = null; // the finger (or 'key') holding Roll, so another finger lifting doesn't pour
+function pressRoll(by) {
+  if (rollHold.pressed || !canShake()) return;
+  holdBy = by; rollHold.press(performance.now());
+}
+function releaseRoll(by) {
+  if (!rollHold.pressed || (by !== undefined && by !== holdBy)) return;
+  rollHold.release();
+  audioContext(); // iPhones only let sound start when a finger lifts
+  if (ui.shaking) update();
+}
+document.addEventListener('pointerdown', (e) => { if (e.button === 0 && e.target.closest?.(ROLL_BTN)) pressRoll(e.pointerId); });
+for (const ev of ['pointerup', 'pointercancel']) document.addEventListener(ev, (e) => releaseRoll(e.pointerId));
+document.addEventListener('contextmenu', (e) => { if (e.target.closest?.('[data-action=roll]')) e.preventDefault(); });
+document.addEventListener('keydown', (e) => {
+  if ((e.key !== ' ' && e.key !== 'Enter') || !e.target.closest?.(ROLL_BTN)) return;
+  e.preventDefault(); // or Enter would click right away
+  if (!e.repeat) pressRoll('key');
+});
+document.addEventListener('keyup', (e) => {
+  if ((e.key !== ' ' && e.key !== 'Enter') || holdBy !== 'key' || !rollHold.pressed) return;
+  e.preventDefault();
+  const tap = !rollHold.held;
+  releaseRoll('key');
+  if (tap) act('roll');
+});
+// Leaving the app or window lets go.
+window.addEventListener('blur', () => releaseRoll());
+document.addEventListener('visibilitychange', () => { if (document.hidden) releaseRoll(); });
 
 // iPhones forget the motion permission when Safari restarts: ask again on the first tap.
 if (typeof DeviceMotionEvent?.requestPermission === 'function') {
