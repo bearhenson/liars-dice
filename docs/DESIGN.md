@@ -32,7 +32,7 @@ What the game looks like and how it behaves on screen, as of 23 December 2026 (v
 - Below the circle: a log of each round with **Undo** beside it (it names the round it takes back), and **Players and names** (players and who starts until the first die is lost; names and their order any time). It starts closed. While it's open, a flatter circle stays at the top of the screen (beside the list on a sideways phone).
 - To rearrange, drag a name by its handle, or use the up and down arrow keys on the handle. The other rows make room, the "Your left" to "Your right" labels stay in place, and the circle follows as you drag. Letting go saves it; Escape cancels. The names before the game work the same way, without a circle. With Calm motion on, things jump instead of sliding.
 - **On a sideways phone** the circle fills the height on the left and everything else sits on the right. With more than 7 players, sideways, or on a short screen, players show as a count and a name.
-- Names are never cut off: two words take two lines, and a long word gets smaller letters.
+- Names are never cut off: two words take two lines, and a long word gets smaller letters. On an upright iPad the circle, counts and names are all bigger.
 
 ## Settings and sheets
 

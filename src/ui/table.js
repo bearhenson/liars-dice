@@ -501,7 +501,8 @@ export class DiceTable {
     const width = Math.max(this.size * 2.6, (right - left) * 1.06);
     const height = width * (206 / 200);
     const cx = (left + right) / 2;
-    const bottom = fl.y + this.size * 0.3;
+    // In front of the dice, but on a small table never down over the hint below it.
+    const bottom = Math.max(fl.y, Math.min(fl.y + this.size * 0.3, this.el.clientHeight - 2));
     Object.assign(this.lid.style, { left: `${cx - width / 2}px`, top: `${bottom - height}px`, width: `${width}px`, height: `${height}px` });
     // Peeking lifts the cup until its rim clears the back row of dice.
     this.lid.style.setProperty('--peek', `${Math.min(0, Math.round(Math.min(bl.y, br.y) - bottom - this.size * 0.35))}px`);
