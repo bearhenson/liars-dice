@@ -81,6 +81,9 @@ export function undoRound(t) {
 // One roll per round: you can roll again only once the round has ended (someone lost a die).
 export const canRoll = (t) => !isOver(t) && (t.rolled || 0) < round(t);
 export const markRolled = (t) => ({ ...t, rolled: round(t) });
+// The exception, for a roll made by accident: take back "I rolled" so you can roll again this round.
+// The app asks first and says it's only for mistakes. Nothing changes if you haven't rolled.
+export const unlockRoll = (t) => (isOver(t) || canRoll(t) ? t : { ...t, rolled: round(t) - 1 });
 
 // Change how many are playing. Only before the first die is lost. A roll you already made still counts.
 export function setPlayers(t, players, names = t.names) {

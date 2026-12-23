@@ -39,6 +39,9 @@
 ## ✅ Version 1.6: Bigger table, easier start (done)
 - Round 2 of the design review (items 8 to 16 in `docs/DESIGN-AUDIT.md`): Start closer to the top, a bigger table on iPad and Mac, a real winner moment, clearer small text and bigger buttons
 
+## ✅ Version 1.7: Unlock an accidental roll (done)
+- Rolled by mistake? lets you roll once more in a round, with a clear note that it's only for mistakes
+
 ## 🥤 Cups
 - [x] Customizable cup colors (7 colors, in the Menu)
 - [ ] More cup styles: leather dice cup, clear plastic, team colors… Cup colors live in `CUPS` in `src/ui/cups.js`, so a new color is one new entry there.

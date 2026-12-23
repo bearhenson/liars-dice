@@ -2,6 +2,14 @@
 
 Changes players can see, newest first, in the [Keep a Changelog](https://keepachangelog.com) style. The version names match `docs/ROADMAP.md`. When you ship a change players will notice, add it under a new version with the date.
 
+## 1.7: Unlock an accidental roll (2026-12-23)
+
+### Added
+- Rolled by mistake? beside Round over: if you rolled by accident, unlock your roll and roll once more. It asks first and makes clear it's only for mistakes.
+
+### Fixed
+- On the table, names move around the circle again while you drag them.
+
 ## 1.6: Bigger table, easier start (2026-12-23)
 
 ### Added

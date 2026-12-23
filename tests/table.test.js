@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   createTable, seatName, total, inPlay, round, counts, playersLeft, isOver, winner, starter,
-  opponents, endRound, undoRound, restart, restoreTable, canRoll, markRolled, setFirst, setPlayers, movePlayer, MAX_PLAYERS,
+  opponents, endRound, undoRound, restart, restoreTable, canRoll, markRolled, unlockRoll, setFirst, setPlayers, movePlayer, MAX_PLAYERS,
 } from '../src/engine/table.js';
 import { createGame, startGame, loseChallenge, undoLoseChallenge } from '../src/engine/game.js';
 
@@ -125,6 +125,21 @@ test('one roll per round: no second roll until someone loses a die', () => {
   assert.equal(restoreTable(JSON.parse(JSON.stringify(t))).rolled, t.rolled);
   assert.equal(restoreTable({ players: 3, dice: 2, rolled: 99 }).rolled, 1, 'a broken save is clamped');
   assert.equal(canRoll(restart(t)), true, 'a new game starts unrolled');
+});
+
+test('an accidental roll can be unlocked: one more roll this round, and nothing else changes', () => {
+  let t = createTable({ players: 3, dice: 2 });
+  assert.equal(unlockRoll(t), t, 'nothing to unlock before you roll');
+  t = markRolled(endRound(t, 1, 2));
+  const u = unlockRoll(t);
+  assert.equal(canRoll(u), true, 'roll again in the same round');
+  assert.deepEqual({ ...u, rolled: t.rolled }, t, 'the round, dice and starter stay the same');
+  assert.equal(canRoll(restoreTable(JSON.parse(JSON.stringify(u)))), true, 'still unlocked after a reload');
+  assert.equal(canRoll(markRolled(u)), false, 'the new roll locks again');
+  assert.equal(canRoll(undoRound(u)), false, 'undoing the round before does not add a free roll');
+  assert.equal(canRoll(endRound(u, 0, 1)), true, 'the next round starts as usual');
+  const over = endRound(createTable({ players: 2, dice: 1 }), 1, 0);
+  assert.equal(unlockRoll(over), over, 'not once the game is over');
 });
 
 test('no rolling once the game is over', () => {
