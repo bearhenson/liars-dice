@@ -2,6 +2,23 @@
 
 Changes players can see, newest first, in the [Keep a Changelog](https://keepachangelog.com) style. The version names match `docs/ROADMAP.md`. When you ship a change players will notice, add it under a new version with the date.
 
+## 1.5: Design review fixes (in review, not live yet)
+
+### Added
+- Round over on the dice screen: tap who lost, then who won, whoever it was. It replaces "Lost a challenge? Put a die in".
+- A Hold to peek button, so your finger isn't in the way of your dice.
+- A game over card on the dice screen, with Play again.
+
+### Fixed
+- Peeking now shows all your dice: the cup rises clear of them while you hold, also with Calm motion on.
+- On a sideways phone, you can reach every setup control, Start stays in view, and the table no longer overlaps itself.
+- When you're out of dice, New game no longer wipes the table the others are still using. You can keep ending rounds and see the table.
+- Changing the number of players after you roll no longer gives you a second roll.
+- The dice screen is switched off while Settings, New game or the table is open, and Settings keeps your place when you change something.
+
+### Changed
+- New game in Settings asks the same question as the + button.
+
 ## 1.4: Table fixes (2026-12-18)
 
 ### Added

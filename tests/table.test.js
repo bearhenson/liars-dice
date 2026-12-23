@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   createTable, seatName, total, inPlay, round, counts, playersLeft, isOver, winner, starter,
-  opponents, endRound, undoRound, restart, restoreTable, canRoll, markRolled, setFirst, MAX_PLAYERS,
+  opponents, endRound, undoRound, restart, restoreTable, canRoll, markRolled, setFirst, setPlayers, MAX_PLAYERS,
 } from '../src/engine/table.js';
 import { createGame, startGame, loseChallenge, undoLoseChallenge } from '../src/engine/game.js';
 
@@ -143,4 +143,17 @@ test('pick who starts round 1; after that the winner starts', () => {
   assert.equal(starter(t), 3, 'undo goes back to the first starter');
   assert.equal(restoreTable(JSON.parse(JSON.stringify(t))).first, 3);
   assert.equal(restart(t).first, 3, 'a new game keeps who you picked');
+});
+
+test('changing the number of players keeps your roll, and stops once a die is lost', () => {
+  let t = markRolled(createTable({ players: 4, dice: 5, names: ['', 'Jo'], first: 3 }));
+  t = setPlayers(t, 6);
+  assert.equal(t.players, 6);
+  assert.equal(t.names[1], 'Jo');
+  assert.equal(t.first, 3);
+  assert.equal(canRoll(t), false, 'no second roll in the same round');
+  assert.equal(setPlayers(t, 3).first, 0, 'the starter left, so back to you');
+  assert.equal(canRoll(setPlayers(createTable({ players: 4 }), 5)), true, 'not rolled yet');
+  const lost = endRound(t, 0, 1);
+  assert.equal(setPlayers(lost, 3), lost);
 });

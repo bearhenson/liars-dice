@@ -7,7 +7,7 @@ import {
 } from '../engine/game.js';
 import {
   createTable, restoreTable, seatName, total, inPlay, round, counts, isOver, winner, starter,
-  opponents, endRound, undoRound, canRoll, markRolled, setFirst, MIN_PLAYERS, MAX_PLAYERS, DEFAULT_PLAYERS, MAX_NAME,
+  opponents, endRound, undoRound, canRoll, markRolled, setFirst, setPlayers as setTablePlayers, MIN_PLAYERS, MAX_PLAYERS, DEFAULT_PLAYERS, MAX_NAME,
 } from '../engine/table.js';
 import { DiceTable } from './table.js';
 import { DICE, COLOR_ORDER } from './colors.js';
@@ -48,14 +48,16 @@ if (game.started && !tbl) {
   tbl = createTable({ players: DEFAULT_PLAYERS, dice: game.count + game.lost });
   for (let i = 0; i < game.lost; i++) tbl = endRound(tbl, 0, 1);
 }
-const ui = { busy: false, menu: false, view: 'dice', pick: null, confirmLose: false, confirmNew: false, peeking: false, shaking: false };
+const ui = { busy: false, menu: false, view: 'dice', pick: null, ending: false, loser: null, askNew: false, peeking: false, shaking: false };
 let table = null;
-let confirmTimer = null;
+let returnTo = null; // what to focus when a sheet or the table closes
 
 const setGame = (g) => { game = g; save(SAVE_KEY, g); };
 const setTable = (t) => { tbl = t; save(TABLE_KEY, t); };
 // One roll per round: after you roll, rolling waits until the round ends (someone loses a die).
 const rollLocked = () => game.started && !!tbl && !canRoll(tbl);
+// A sheet or the table is open over your dice, so nothing underneath may change.
+const overlayOpen = () => ui.menu || ui.askNew || ui.view === 'table';
 const saveSettings = () => save(SETTINGS_KEY, settings);
 
 // ================================================================== drawing
@@ -90,14 +92,14 @@ function myDice() {
 
 function hint() {
   if (!game.started) return 'Pick the dice and the players, then start.';
-  if (isOut(game)) return '';
+  if (isOut(game) || (tbl && isOver(tbl))) return '';
   if (ui.shaking) return 'Keep shaking… stop to pour them out!';
   if (ui.busy) return '';
   if (ui.peeking) return 'Peeking… let go to cover them again.';
   const how = settings.shake !== 'off' ? 'Shake your phone to roll, or tap Roll.' : 'Tap Roll, or flick the table upward.';
   if (game.rolls === 0) return how;
   if (!rollLocked()) return `Round ${tbl ? round(tbl) : ''}: time to roll! ${how}`.replace(' :', ':');
-  if (game.covered) return 'Hidden. Tap the cup to lift it, or hold to peek.';
+  if (game.covered) return 'Hidden. Hold the button or the cup to peek.';
   return 'Tap your dice to cover them before anyone sees!';
 }
 
@@ -125,6 +127,16 @@ function side() {
       </section>
       <button class="cta" data-action="start" ${ui.busy ? 'disabled' : ''}>Start game and roll 🎲</button>`;
   }
+  if (tbl && isOver(tbl)) {
+    const w = winner(tbl);
+    return `
+      <section class="panel out">
+        <div class="big">${w === 0 ? '🏆' : '🫗'}</div>
+        <h2>${w === 0 ? 'You win!' : `${name(w)} wins!`}</h2>
+        <p>${plural(tbl.lost.length, 'round')} played.</p>
+      </section>
+      <button class="cta" data-action="playagain">Play again</button>`;
+  }
   if (isOut(game)) {
     return `
       <section class="panel out">
@@ -132,16 +144,33 @@ function side() {
         <h2>You're out of dice!</h2>
         <p>Good game. Stick around and watch the others bluff.</p>
       </section>
-      <button class="cta" data-action="newgame">New game</button>`;
+      ${ui.ending ? roundOver() : `
+      <button class="cta" data-action="roundover">Round over</button>
+      <button class="ghost" data-action="opentable">See the table</button>`}`;
   }
-  const lidLabel = game.covered ? 'Lift cup' : 'Cover';
+  const locked = rollLocked();
+  const roll = `<button class="cta roll" data-action="roll" ${ui.busy ? 'disabled' : ''}>🎲 Roll</button>`;
+  // Holding this lifts the cup without your finger in the way of the dice (see the pointer events below).
+  const peek = `<button class="cta peek-btn" data-peek ${ui.busy ? 'disabled' : ''}>Hold to peek</button>`;
   return `
     <div class="controls">
-      <button class="cta roll" data-action="roll" ${ui.busy || rollLocked() ? 'disabled' : ''}>🎲 ${rollLocked() ? 'Rolled' : 'Roll'}</button>
-      <button class="cta cup-btn${game.covered ? ' lifted' : ''}" data-action="cup" ${ui.busy ? 'disabled' : ''}>${lidLabel}</button>
+      ${!locked ? roll : game.covered ? peek : ''}
+      <button class="cta cup-btn${game.covered ? ' lifted' : ''}" data-action="cup" ${ui.busy ? 'disabled' : ''}>${game.covered ? 'Lift cup' : 'Cover'}</button>
     </div>
-    ${ui.confirmLose ? whoWon(0, 'Who won? They start the next round.') : `
-    <button class="ghost lose-btn" data-action="lose" ${ui.busy ? 'disabled' : ''}>Lost a challenge? Put a die in (−1)</button>`}`;
+    ${ui.ending ? roundOver() : `
+    <button class="ghost lose-btn" data-action="roundover" ${ui.busy ? 'disabled' : ''}>Round over</button>`}`;
+}
+
+// The end of a round, on the dice screen: who lost a die, then who won. The second tap confirms.
+function roundOver() {
+  if (ui.loser !== null) return whoWon(ui.loser, `${ui.loser === 0 ? 'You' : name(ui.loser)} lost. Who won?`);
+  const c = counts(tbl);
+  return `
+    <section class="who-won" aria-label="Who lost">
+      <h2>Who lost a die?</h2>
+      <div class="first-pick">${c.map((n, i) => (n ? `<button data-action="lost" data-seat="${i}">${i === 0 ? 'I lost' : name(i)}</button>` : '')).join('')}</div>
+      <button class="text-btn" data-action="cancelwon">Cancel</button>
+    </section>`;
 }
 
 const esc = (v) => String(v).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -221,12 +250,12 @@ function tableView() {
   const w = winner(tbl);
   const picked = ui.pick !== null && !over;
   return `
-    <div class="tview${layer.querySelector('.tview') ? '' : ' enter'}" role="dialog" aria-label="The table" style="--you:${cup}">
+    <div class="tview${layer.querySelector('.tview') ? '' : ' enter'}" role="dialog" aria-modal="true" aria-label="The table" tabindex="-1" style="--you:${cup}">
       <header class="top">
         <button class="pill" data-action="closetable"><span aria-hidden="true">‹</span> My dice</button>
         <h2>The table</h2>
       </header>
-      <div class="ring">
+      <div class="ring${tbl.players > 7 ? ' many' : ''}">
         <div class="hub">${over
           ? `<small>Game over</small><strong class="win">${w === 0 ? 'You win!' : `${name(w)} wins!`}</strong><span>${plural(tbl.lost.length, 'round')}</span>`
           : `<small>Round ${round(tbl)}</small><strong>${inPlay(tbl)}</strong><span>dice in play</span><em>${tbl.lost.length} lost of ${total(tbl)}</em>`}</div>
@@ -263,9 +292,9 @@ function render() {
       cupColor: settings.cupColor,
       onHit: (s) => { playHit(s); if (s > 0.5) buzz(8); },
       onFlick: (power) => act('roll', power),
-      onTap: () => { if (game.started && !game.covered && !isOut(game)) act('cup'); }, // tap the dice to cover them
+      onTap: () => { if (game.started && !game.covered && !isOut(game) && !(tbl && isOver(tbl))) act('cup'); }, // tap the dice to cover them
       onLid: () => act('cup'),
-      onPeek: (on) => { ui.peeking = on; if (on) playTap(); update(); },
+      onPeek: showPeek,
     });
     table.sync(game.values, { covered: game.covered });
     mounted = true;
@@ -274,7 +303,22 @@ function render() {
   renderMenu();
 }
 
+// Redraw without losing the keyboard's place: find the same button again afterwards.
+function focusKey(el) {
+  if (!el?.dataset || !Object.keys(el.dataset).length) return null;
+  return Object.entries(el.dataset).map(([k, v]) => `[data-${k}="${CSS.escape(v)}"]`).join('');
+}
+function keepFocus(root, draw) {
+  const key = root.contains(document.activeElement) ? focusKey(document.activeElement) : null;
+  draw();
+  if (key) root.querySelector(key)?.focus({ preventScroll: true });
+}
+
 function update() {
+  keepFocus(app, drawGame);
+}
+
+function drawGame() {
   document.getElementById('newgame-btn').disabled = !game.started; // nothing to start over before the game
   document.getElementById('strip').innerHTML = strip();
   document.getElementById('my-dice').innerHTML = myDice();
@@ -282,11 +326,26 @@ function update() {
   document.getElementById('side').innerHTML = side();
 }
 
+// Sheets and the table. While one is open the game underneath is switched off (inert), focus
+// moves into it, and it goes back where it was when it closes. Redrawing keeps your place.
 function renderMenu() {
+  const kind = () => layer.lastElementChild?.getAttribute('aria-label') ?? layer.lastElementChild?.className ?? null;
+  const before = kind();
+  const scrolled = layer.lastElementChild?.scrollTop ?? 0;
+  if (!before) returnTo = focusKey(document.activeElement);
+  keepFocus(layer, drawLayer);
+  const now = kind();
+  app.inert = !!now;
+  if (now && now === before) layer.lastElementChild.scrollTop = scrolled;
+  else if (now) { if (!layer.contains(document.activeElement)) layer.lastElementChild.focus({ preventScroll: true }); }
+  else if (before && returnTo) app.querySelector(returnTo)?.focus({ preventScroll: true });
+}
+
+function drawLayer() {
   if (ui.askNew) {
     layer.innerHTML = `
       <div class="scrim" data-action="cancelnew"></div>
-      <div class="sheet confirm-new enter" role="alertdialog" aria-modal="true" aria-labelledby="ask-new-title">
+      <div class="sheet confirm-new enter" role="alertdialog" aria-modal="true" aria-label="Start a new game?" tabindex="-1">
         <div class="grabber"></div>
         <h2 id="ask-new-title">Start a new game?</h2>
         <p>Everyone's dice go back to the start and the round goes back to 1. Your players and names are kept.</p>
@@ -299,10 +358,9 @@ function renderMenu() {
   if (ui.view === 'table' && tbl) { layer.innerHTML = tableView(); return; }
   if (!ui.menu) { layer.innerHTML = ''; return; }
   const sw = (on) => `<span class="switch ${on ? 'on' : ''}"><i></i></span>`;
-  const locked = game.started;
   layer.innerHTML = `
     <div class="scrim" data-action="closemenu"></div>
-    <div class="sheet${layer.querySelector('.sheet') ? '' : ' enter'}" role="dialog" aria-label="Settings">
+    <div class="sheet${layer.querySelector('.sheet') ? '' : ' enter'}" role="dialog" aria-modal="true" aria-label="Settings" tabindex="-1">
       <div class="grabber"></div>
       <h2>Settings</h2>
       <div class="row-btn colors">
@@ -347,7 +405,7 @@ function renderMenu() {
           <p><b>The table</b> (tap the Round strip) keeps track of everyone's dice. Before the game, set the players and, if you like, their names going clockwise from your left. At the end of each round, tap whoever lost and then who won. Every phone keeps its own count, so call out the round and the dice left now and then to check they match.</p>
         </div>
       </details>
-      ${game.started ? `<button class="danger" data-action="newgame">${ui.confirmNew ? 'Tap again to start over' : 'New game'}</button>` : ''}
+      ${game.started ? `<button class="danger" data-action="asknew">New game</button>` : ''}
       <button class="cta" data-action="closemenu">Done</button>
     </div>`;
 }
@@ -380,7 +438,7 @@ const actions = {
     return actions.roll();
   },
   roll: (power = 1) => {
-    if (!game.started || ui.busy || table.busy || isOut(game) || ui.menu || ui.view === 'table' || rollLocked()) return;
+    if (!game.started || ui.busy || table.busy || isOut(game) || overlayOpen() || rollLocked()) return;
     clearConfirm();
     setGame(roll(game));
     if (tbl) setTable(markRolled(tbl));
@@ -390,17 +448,21 @@ const actions = {
     });
   },
   cup: () => {
-    if (!game.started || ui.busy || table.busy || isOut(game)) return;
+    if (!game.started || ui.busy || table.busy || isOut(game) || overlayOpen()) return;
     clearConfirm();
     const cover = !game.covered;
     setGame(setCovered(game, cover));
     return animate(() => (cover ? table.cover() : table.uncover()));
   },
-  lose: () => {
-    if (!game.started || ui.busy || table.busy || isOut(game)) return;
-    // First tap asks who won (that answer is the confirm), so a mis-tap never costs you a die.
-    clearConfirm();
-    ui.confirmLose = true; playTap(); update();
+  // The round ended: who lost, then who won (that answer is the confirm), so a mis-tap never costs a die.
+  roundover: () => {
+    if (!tbl || isOver(tbl) || ui.busy || table.busy) return;
+    ui.ending = true; ui.loser = null; playTap(); update();
+    app.querySelector('.who-won')?.scrollIntoView({ block: 'nearest' });
+  },
+  lost: (el) => {
+    ui.loser = Number(el.dataset.seat); playTap(); update();
+    app.querySelector('.who-won')?.scrollIntoView({ block: 'nearest' });
   },
   cancelwon: () => {
     clearConfirm(); ui.pick = null; playTap(); update(); renderMenu();
@@ -439,7 +501,7 @@ const actions = {
     }
     ui.pick = null; playTap(); update(); renderMenu();
   },
-  playagain: () => { ui.confirmNew = true; ui.view = 'dice'; return actions.newgame(); },
+  playagain: () => actions.newgame(),
   toggleedit: (el) => { ui.editOpen = !el.parentElement.open; },
   first: (el) => {
     const i = Number(el.dataset.first);
@@ -448,8 +510,8 @@ const actions = {
   },
   pplus: () => setPlayers(1),
   pminus: () => setPlayers(-1),
-  menu: () => { ui.menu = true; ui.confirmNew = false; renderMenu(); },
-  closemenu: () => { ui.menu = false; ui.confirmNew = false; renderMenu(); },
+  menu: () => { ui.menu = true; renderMenu(); },
+  closemenu: () => { ui.menu = false; renderMenu(); },
   dicecolor: (el) => {
     settings.diceColor = el.dataset.v; saveSettings(); applyColors();
     table.setColors({ dice: settings.diceColor }); playTap(); update(); renderMenu();
@@ -471,14 +533,13 @@ const actions = {
   autocover: () => { settings.autoCover = !settings.autoCover; saveSettings(); playTap(); renderMenu(); },
   mute: () => { settings.muted = !settings.muted; setMuted(settings.muted); saveSettings(); playTap(); renderMenu(); },
   calm: () => { settings.calm = !settings.calm; saveSettings(); applyMotion(); playTap(); renderMenu(); },
-  // The + button: always asks first, so a stray tap never wipes a game.
+  // New game always asks first (the + and Settings), so a stray tap never wipes a game.
   asknew: () => { if (!game.started) return; clearConfirm(); ui.askNew = true; ui.menu = false; playTap(); renderMenu(); },
   cancelnew: () => { ui.askNew = false; playTap(); renderMenu(); },
-  confirmnew: () => { ui.askNew = false; ui.confirmNew = true; return actions.newgame(); },
+  confirmnew: () => actions.newgame(),
   newgame: () => {
-    if (game.started && !isOut(game) && !ui.confirmNew) { ui.confirmNew = true; playTap(); renderMenu(); return; }
     clearConfirm();
-    ui.menu = false; ui.confirmNew = false; ui.view = 'dice'; ui.pick = null;
+    ui.menu = false; ui.askNew = false; ui.view = 'dice'; ui.pick = null;
     setGame(newGame(game));
     setTable(null); ui.editOpen = undefined;
     table.setMaxDice(game.maxDice);
@@ -500,11 +561,11 @@ function setPlayers(step) {
   settings.players = Math.min(MAX_PLAYERS, Math.max(MIN_PLAYERS, now + step));
   if (settings.first >= settings.players) settings.first = 0;
   saveSettings(); playTap();
-  if (game.started) setTable(createTable({ players: settings.players, dice: tbl.dice, names: settings.names, first: Math.min(tbl.first, settings.players - 1) }));
+  if (game.started) setTable(setTablePlayers(tbl, settings.players, settings.names));
   update(); renderMenu();
 }
 
-function clearConfirm() { clearTimeout(confirmTimer); ui.confirmLose = false; }
+function clearConfirm() { ui.ending = false; ui.loser = null; }
 
 function act(name, arg) { return actions[name]?.(arg); }
 
@@ -513,8 +574,31 @@ document.addEventListener('click', (e) => {
   if (!el || !(app.contains(el) || layer.contains(el)) || el.disabled) return;
   act(el.dataset.action, el);
 });
+// Hold to peek: the dice show only while the button is held, by finger, mouse, Space or Enter.
+// Only the hint is redrawn, because replacing the button would lose the press.
+function showPeek(on) {
+  if (ui.peeking === on) return;
+  ui.peeking = on; if (on) playTap();
+  document.getElementById('hint').textContent = hint();
+}
+function buttonPeek(on) {
+  if (on && (!game.covered || ui.busy || table.busy || overlayOpen())) return;
+  if (!on && !ui.peeking) return;
+  table.peek(on); showPeek(on);
+}
+document.addEventListener('pointerdown', (e) => { if (e.target.closest?.('[data-peek]:not(:disabled)')) buttonPeek(true); });
+for (const ev of ['pointerup', 'pointercancel']) document.addEventListener(ev, () => buttonPeek(false));
+document.addEventListener('contextmenu', (e) => { if (e.target.closest?.('[data-peek]')) e.preventDefault(); });
+document.addEventListener('keydown', (e) => {
+  if ((e.key === ' ' || e.key === 'Enter') && e.target.closest?.('[data-peek]')) { e.preventDefault(); if (!e.repeat) buttonPeek(true); }
+});
+document.addEventListener('keyup', (e) => { if (e.key === ' ' || e.key === 'Enter') buttonPeek(false); });
+// Leaving the app or window drops the cup, so nobody sees your dice.
+window.addEventListener('blur', () => { table?.endPeek(); buttonPeek(false); });
+
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
+  if (ui.ending && !overlayOpen()) { act('cancelwon'); return; }
   if (ui.askNew) act('cancelnew');
   else if (ui.menu) act('closemenu');
   else if (ui.view === 'table') act('closetable');
@@ -540,7 +624,7 @@ render();
 // ================================================================== shake to roll
 // Shake the phone like the cup: it rattles for as long as you shake, then pours when you stop.
 const shaker = new ShakeDetector(settings.shake);
-const canShake = () => game.started && !isOut(game) && !ui.menu && !ui.askNew && ui.view !== 'table' && !ui.busy && !table.busy && !rollLocked();
+const canShake = () => game.started && !isOut(game) && !overlayOpen() && !ui.busy && !table.busy && !rollLocked();
 
 window.addEventListener('devicemotion', (e) => {
   if (settings.shake === 'off' || (!ui.shaking && !canShake())) return;

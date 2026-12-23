@@ -73,6 +73,7 @@ export class DiceTable {
     this.lid.addEventListener('pointerdown', (e) => {
       if (!this.covered || this.busy) return;
       e.stopPropagation();
+      this.lid.setPointerCapture?.(e.pointerId); // the cup rises out from under your finger, so keep the press
       downAt = performance.now();
       holdTimer = setTimeout(() => { holdTimer = null; peeking = true; this.peek(true); onPeek(true); }, 230);
     });
@@ -85,6 +86,7 @@ export class DiceTable {
     });
     this.lid.addEventListener('pointerleave', () => { endPeek(); downAt = 0; });
     this.lid.addEventListener('pointercancel', () => { endPeek(); downAt = 0; });
+    this.endPeek = endPeek;
     this.lid.addEventListener('contextmenu', (e) => e.preventDefault());
     this.lid.addEventListener('keydown', (e) => {
       if ((e.key === 'Enter' || e.key === ' ') && this.covered && !this.busy) { e.preventDefault(); onLid(); }
@@ -498,6 +500,8 @@ export class DiceTable {
     const cx = (left + right) / 2;
     const bottom = fl.y + this.size * 0.3;
     Object.assign(this.lid.style, { left: `${cx - width / 2}px`, top: `${bottom - height}px`, width: `${width}px`, height: `${height}px` });
+    // Peeking lifts the cup until its rim clears the back row of dice.
+    this.lid.style.setProperty('--peek', `${Math.min(0, Math.round(Math.min(bl.y, br.y) - bottom - this.size * 0.35))}px`);
   }
 
   async cover() {
@@ -533,6 +537,6 @@ export class DiceTable {
     this.busy = false;
   }
 
-  // Press and hold the cup: it tips up at the front so you can see your dice.
+  // Press and hold the cup: it rises clear of the dice while you hold.
   peek(on) { if (this.covered) this.el.classList.toggle('peek', !!on); }
 }

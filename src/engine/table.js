@@ -82,6 +82,13 @@ export function undoRound(t) {
 export const canRoll = (t) => !isOver(t) && (t.rolled || 0) < round(t);
 export const markRolled = (t) => ({ ...t, rolled: round(t) });
 
+// Change how many are playing. Only before the first die is lost. A roll you already made still counts.
+export function setPlayers(t, players, names = t.names) {
+  if (t.lost.length) return t;
+  const u = createTable({ players, dice: t.dice, names, first: t.first });
+  return { ...u, rolled: t.rolled || 0 };
+}
+
 // The same players and names, everyone back to full dice.
 export const restart = (t, dice = t.dice) => createTable({ players: t.players, dice, names: t.names, first: t.first });
 
