@@ -2,6 +2,31 @@
 
 Changes players can see, newest first, in the [Keep a Changelog](https://keepachangelog.com) style. The version names match `docs/ROADMAP.md`. When you ship a change players will notice, add it under a new version with the date.
 
+## 1.5: Stickers, names and a rounder cup (2026-12-23)
+
+### Added
+- Round over on the dice screen: tap who lost, then who won, whoever it was. It replaces "Lost a challenge? Put a die in".
+- A Hold to peek button, so your finger isn't in the way of your dice.
+- A game over card on the dice screen, with Play again.
+- Drag names up and down to rearrange the players, before the game or at the table. The circle rearranges as you drag, and everyone keeps their dice.
+- Each round opens with the name of whoever starts it, big on the screen, which then fades away.
+- Stickers for your cup, in Settings: an emoji, a photo, or a sticker from your phone's emoji keyboard. Move, resize and turn up to 5. They turn upside down with the cup, or you can keep them right side up. They bend around the cup and share its light and shade.
+
+### Fixed
+- Peeking now shows all your dice: the cup rises clear of them while you hold, also with Calm motion on.
+- On a sideways phone, you can reach every setup control, Start stays in view, and the table no longer overlaps itself.
+- When you're out of dice, New game no longer wipes the table the others are still using. You can keep ending rounds and see the table.
+- Changing the number of players after you roll no longer gives you a second roll.
+- The dice screen is switched off while Settings, New game or the table is open, and Settings keeps your place when you change something.
+
+### Changed
+- New game in Settings asks the same question as the + button.
+- The cup looks rounder, with a curved rim, rings that follow its shape, a soft shine and shading.
+- Flicking the table no longer rolls: it was too easy to do by accident on a phone. Roll with the button or by shaking.
+- Cover after every roll is on by default. Phones that played before get it turned on once; turn it off in Settings and it stays off.
+- At the table you're "Me" instead of "You", and you can type your own name.
+- At the table, Players and names starts closed. While it's open, the circle stays in view.
+
 ## 1.4: Table fixes (2026-12-18)
 
 ### Added

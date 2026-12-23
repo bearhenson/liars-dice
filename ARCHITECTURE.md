@@ -18,18 +18,27 @@ Each player's phone is their own dice and cup. There is no shared table, server 
 
 ## A roll, start to finish
 
-1. A tap on Roll, an upward flick, or a shake (via `shake.js`) asks the engine to roll, but only once per round: `canRoll` in `table.js` says no until someone loses a die, and `markRolled` stores the round you rolled in as `rolled`. While it's locked the button reads "Rolled" and the flick and shake do nothing.
+1. A tap on Roll, an upward flick (off for now: `FLICK_TO_ROLL` in `app.js`), or a shake (via `shake.js`) asks the engine to roll, but only once per round: `canRoll` in `table.js` says no until someone loses a die, and `markRolled` stores the round you rolled in as `rolled`. While it's locked the Roll button is hidden and the flick and shake do nothing. Changing the number of players (`setPlayers`) keeps the roll.
 2. The engine picks each die's value with `rng` and returns the new state.
 3. `physics.js` throws the dice so they tumble and land showing those values, inside the tray, without overlapping; `table.js` draws it and `sound.js` plays the clacks.
-4. Cover, or a tap on the dice, brings the cup down; a tap on the cup lifts it and press-and-hold peeks.
-5. `app.js` saves the game and settings to `localStorage` (`liarsdice.game.v1`, `liarsdice.table.v1`, `liarsdice.settings.v1`, which also holds the players and names for the next game), so a reload picks up where you were.
+4. Cover, or a tap on the dice, brings the cup down; a tap on the cup lifts it, and holding the cup or the Hold to peek button peeks. `table.js` works out how far the cup must rise to clear the dice (`--peek`).
+5. `app.js` saves the game and settings to `localStorage` (`liarsdice.game.v1`, `liarsdice.table.v1`, `liarsdice.settings.v1`, which also holds the players and names for the next game), so a reload picks up where you were. Cup stickers are saved on their own in `liarsdice.stickers.v1`, because pictures are big.
+
+## Cup stickers
+
+`stickers.js` turns an emoji, a photo or a keyboard sticker into a small picture with a white edge, and works out where it goes on each cup (`placeSticker`): turned over with the cup, or the same way up on both. `cups.js` draws the cup as SVG and puts a canvas over it for the stickers (`cupHTML`, then `paintCup`), so the shaking cup and the cup over the dice both show them. The cup's shape, a slice of a cone, lives in `cupshape.js`: the drawing and the stickers both use it, so they curve the same way. `paintStickers` works out, for each dot of the canvas, which spot on the cup it is and which part of the sticker is there. It runs only when the cup or its stickers change, not while the cup moves. The box for the emoji keyboard is watched for changes, because Safari doesn't always announce a sticker. See `docs/adr/0005-stickers-stay-on-the-phone.md`.
 
 ## A game on the table
 
-1. **Before the game:** Dice each (1 to 10) and Players (2 to 10, including you) sit side by side, then optional names typed clockwise from your left, then who starts round 1 (`first` in the table, you by default). Start game locks the dice count and rolls.
-2. **The end of a round:** tap who lost, then who won. Only the loser's two nearest players still in can have won (`opponents`), and that second tap is the confirmation. `endRound` records both: the loser puts a die in, the round goes up (round = dice lost + 1), the winner starts the next round (`starter`), and rolling unlocks. Your own loss is the same round whether you tap it on the table or with Put a die in.
+1. **Before the game:** Dice each (1 to 10) and Players (2 to 10, including you) sit side by side, then optional names (yours, "Me" if blank, then the others clockwise from your left), then who starts round 1 (`first` in the table, you by default). Start game locks the dice count and rolls.
+2. **The end of a round:** tap who lost, then who won. Only the loser's two nearest players still in can have won (`opponents`), and that second tap is the confirmation. `endRound` records both: the loser puts a die in, the round goes up (round = dice lost + 1), the winner starts the next round (`starter`), and rolling unlocks. It's the same round whether you end it on the table or with Round over on the dice screen. `callRound` in `app.js` then shows who starts in `#round-call`, above everything else.
 3. **Undo:** `undoRound` takes back the last round, giving your die back if it was yours.
 4. **New game:** the + button, left of the Settings gear, always asks "Start a new game?" first. `restart` keeps the players, names and who starts. Players and who starts can change until the first die is lost; names can change any time.
+5. **Rearranging players:** `movePlayer` in `table.js` moves someone to another seat and carries their name, dice, past rounds and turn to start with them; you stay in seat 0. While you drag, `app.js` only slides the rows and the circle; the move is made and saved when you let go. Because players can move after a round, `restoreTable` no longer needs a past round's two players to sit side by side.
+
+## Sheets and the table view
+
+Settings, the New game question and the table are drawn in `#layer`. While one is open, `renderMenu` makes the game underneath `inert`, moves focus into the sheet, keeps your place when it redraws, and puts focus back when it closes.
 
 ## Outside services
 

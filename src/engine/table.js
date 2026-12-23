@@ -17,7 +17,7 @@ export const MAX_NAME = 12;
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const cleanName = (s) => (typeof s === 'string' ? s.replace(/\s+/g, ' ').trim().slice(0, MAX_NAME) : '');
 
-// names: one per seat; seat 0 (you) is ignored. Blank names show as "Player 2" and so on.
+// names: one per seat. Left blank, seat 0 (you) shows as "Me" and the others as "Player 2" and so on.
 // first: the seat that starts round 1 (0 is you).
 export function createTable({ players = DEFAULT_PLAYERS, dice = 5, names = [], first = 0 } = {}) {
   const n = clamp(Math.round(Number(players) || DEFAULT_PLAYERS), MIN_PLAYERS, MAX_PLAYERS);
@@ -26,14 +26,14 @@ export function createTable({ players = DEFAULT_PLAYERS, dice = 5, names = [], f
     first: f >= 0 && f < n ? f : 0,
     players: n,
     dice: clamp(Math.round(Number(dice) || 1), 1, 10),
-    names: Array.from({ length: n }, (_, i) => (i === 0 ? '' : cleanName(names[i]))),
+    names: Array.from({ length: n }, (_, i) => cleanName(names[i])),
     lost: [], // the seat that lost each round, in order
     won: [], // the seat that won each round
     rolled: 0, // the round you last rolled in (one roll per round)
   };
 }
 
-export const seatName = (t, i) => (i === 0 ? 'You' : t.names[i] || `Player ${i + 1}`);
+export const seatName = (t, i) => t.names[i] || (i === 0 ? 'Me' : `Player ${i + 1}`);
 export const total = (t) => t.players * t.dice;
 export const inPlay = (t) => total(t) - t.lost.length;
 export const round = (t) => t.lost.length + 1;
@@ -82,6 +82,32 @@ export function undoRound(t) {
 export const canRoll = (t) => !isOver(t) && (t.rolled || 0) < round(t);
 export const markRolled = (t) => ({ ...t, rolled: round(t) });
 
+// Change how many are playing. Only before the first die is lost. A roll you already made still counts.
+export function setPlayers(t, players, names = t.names) {
+  if (t.lost.length) return t;
+  const u = createTable({ players, dice: t.dice, names, first: t.first });
+  return { ...u, rolled: t.rolled || 0 };
+}
+
+// Someone was in the wrong seat: move them, and everyone between shifts along by one. You stay put.
+// Where the player in seat i sits afterwards.
+export function seatAfterMove(i, from, to) {
+  if (i === from) return to;
+  if (from < i && i <= to) return i - 1;
+  if (to <= i && i < from) return i + 1;
+  return i;
+}
+
+// Players keep their own dice, their rounds and their turn to start when they move seats.
+export function movePlayer(t, from, to) {
+  const ok = (s) => Number.isInteger(s) && s >= 1 && s < t.players;
+  if (!ok(from) || !ok(to) || from === to) return t;
+  const at = (i) => seatAfterMove(i, from, to);
+  const names = [];
+  t.names.forEach((n, i) => { names[at(i)] = n; });
+  return { ...t, names, first: at(t.first), lost: t.lost.map(at), won: t.won.map(at) };
+}
+
 // The same players and names, everyone back to full dice.
 export const restart = (t, dice = t.dice) => createTable({ players: t.players, dice, names: t.names, first: t.first });
 
@@ -92,9 +118,11 @@ export function restoreTable(saved) {
   const lost = Array.isArray(saved.lost) ? saved.lost : [];
   const won = Array.isArray(saved.won) ? saved.won : [];
   for (let k = 0; k < lost.length; k++) {
-    const next = endRound(t, lost[k], won[k]);
-    if (next === t) break; // stop at the first round that doesn't make sense
-    t = next;
+    // Stop at the first round that doesn't make sense. The two needn't sit side by side now:
+    // someone may have been moved to their right seat since.
+    const c = counts(t);
+    if (isOver(t) || lost[k] === won[k] || !(c[lost[k]] > 0) || !(c[won[k]] > 0)) break;
+    t = { ...t, lost: [...t.lost, lost[k]], won: [...t.won, won[k]] };
   }
   const rolled = Math.round(Number(saved.rolled) || 0);
   return { ...t, rolled: Math.max(0, Math.min(rolled, round(t))) };

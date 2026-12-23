@@ -28,14 +28,27 @@
 - One roll per round, and tap your dice to cover them
 - A gear for Settings, and a + button for New game that always asks first
 
+## ✅ Version 1.5: Stickers, names and a rounder cup (done)
+- Stickers on your cup that bend around it: an emoji, a photo or a sticker from your phone
+- Drag names to rearrange the table, and type your own name ("Me" if you don't)
+- Each round opens with the name of whoever starts
+- End any round from the dice screen, whoever lost
+- Hold to peek shows every die, and Cover after every roll starts on
+- Fixes for sideways phones, from the December 2026 design review
+
+## 📐 Design review, round 2
+- [ ] Items 8 to 16 in `docs/DESIGN-AUDIT.md`: Start closer to the top, a bigger table on iPad and Mac, clearer small text and bigger buttons
+
 ## 🥤 Cups
 - [x] Customizable cup colors (7 colors, in the Menu)
 - [ ] More cup styles: leather dice cup, clear plastic, team colors… Cup colors live in `CUPS` in `src/ui/cups.js`, so a new color is one new entry there.
-- [ ] Decorate your cup: your initials, a sticker or an emoji
+- [x] Stickers on your cup: an emoji, a photo or a sticker from your phone
+- [ ] Your initials on your cup
 - [x] Shake the phone to rattle the cup: Shake to roll (Menu)
 
 ## 🎲 Game
 - [x] Undo a lost die (in case of a mis-tap): Undo on the table
+- [ ] Bring back flick to roll as a setting (turned off in 1.5: too easy to do by accident)
 - [ ] Bid helper: show the current bid ("three twos") and what the next bid could be
 - [ ] Wild ones option (1s count as any number), a common house rule
 - [ ] Odds helper: how likely a bid is, given your own dice

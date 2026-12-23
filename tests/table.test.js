@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   createTable, seatName, total, inPlay, round, counts, playersLeft, isOver, winner, starter,
-  opponents, endRound, undoRound, restart, restoreTable, canRoll, markRolled, setFirst, MAX_PLAYERS,
+  opponents, endRound, undoRound, restart, restoreTable, canRoll, markRolled, setFirst, setPlayers, movePlayer, MAX_PLAYERS,
 } from '../src/engine/table.js';
 import { createGame, startGame, loseChallenge, undoLoseChallenge } from '../src/engine/game.js';
 
@@ -21,9 +21,13 @@ test('players stay between 2 and 10', () => {
   assert.equal(createTable({ players: 40 }).players, MAX_PLAYERS);
 });
 
-test('names go clockwise from your left; blanks become Player N, and you are always You', () => {
-  const t = createTable({ players: 4, names: ['Me', '  Ana  ', '', 'A very long name indeed'] });
-  assert.equal(seatName(t, 0), 'You');
+test('names go clockwise from your left; blanks become Player N, and you are Me until you type your name', () => {
+  const t = createTable({ players: 4, names: ['', '  Ana  ', '', 'A very long name indeed'] });
+  assert.equal(seatName(t, 0), 'Me');
+  const named = createTable({ players: 4, names: [' Scott ', 'Ana'] });
+  assert.equal(seatName(named, 0), 'Scott');
+  assert.equal(seatName(restoreTable(JSON.parse(JSON.stringify(named))), 0), 'Scott', 'kept in a save');
+  assert.equal(seatName(movePlayer(named, 1, 3), 0), 'Scott', 'and when others move');
   assert.equal(seatName(t, 1), 'Ana');
   assert.equal(seatName(t, 2), 'Player 3');
   assert.equal(seatName(t, 3).length, 12);
@@ -143,4 +147,39 @@ test('pick who starts round 1; after that the winner starts', () => {
   assert.equal(starter(t), 3, 'undo goes back to the first starter');
   assert.equal(restoreTable(JSON.parse(JSON.stringify(t))).first, 3);
   assert.equal(restart(t).first, 3, 'a new game keeps who you picked');
+});
+
+test('changing the number of players keeps your roll, and stops once a die is lost', () => {
+  let t = markRolled(createTable({ players: 4, dice: 5, names: ['', 'Jo'], first: 3 }));
+  t = setPlayers(t, 6);
+  assert.equal(t.players, 6);
+  assert.equal(t.names[1], 'Jo');
+  assert.equal(t.first, 3);
+  assert.equal(canRoll(t), false, 'no second roll in the same round');
+  assert.equal(setPlayers(t, 3).first, 0, 'the starter left, so back to you');
+  assert.equal(canRoll(setPlayers(createTable({ players: 4 }), 5)), true, 'not rolled yet');
+  const lost = endRound(t, 0, 1);
+  assert.equal(setPlayers(lost, 3), lost);
+});
+
+test('moving a player to another seat takes their name, dice, rounds and turn with them', () => {
+  let t = createTable({ players: 5, dice: 3, names: ['', 'Jo', 'Chris', 'Sam', 'Alex'], first: 1 });
+  t = markRolled(endRound(t, 1, 2)); // Jo lost to Chris
+  const m = movePlayer(t, 1, 4);
+  assert.deepEqual(m.names, ['', 'Chris', 'Sam', 'Alex', 'Jo']);
+  assert.deepEqual(counts(m), [3, 3, 3, 3, 2]);
+  assert.equal(seatName(m, starter(m)), 'Chris', 'Chris won, so Chris still starts');
+  assert.equal(canRoll(m), canRoll(t));
+  assert.equal(m.first, 4);
+  assert.deepEqual(movePlayer(m, 4, 1), t, 'and back again');
+  assert.deepEqual(opponents(m, 4), [0, 3], 'neighbours follow the new seats');
+  assert.equal(movePlayer(t, 0, 2), t, 'you stay where you are');
+  assert.equal(movePlayer(t, 2, 5), t, 'no such seat');
+  assert.equal(movePlayer(t, 2, 2), t);
+});
+
+test('a save survives players having moved apart since a round', () => {
+  let t = createTable({ players: 5, dice: 3, names: ['', 'Jo', 'Chris', 'Sam', 'Alex'] });
+  t = movePlayer(endRound(t, 1, 2), 1, 3); // Jo and Chris no longer sit side by side
+  assert.deepEqual(restoreTable(JSON.parse(JSON.stringify(t))), t);
 });

@@ -5,7 +5,7 @@
 // The table never decides a number. It is told what the dice show and animates to it.
 
 import { simulateThrow, restingOrientation, qMatrix, qRotate, qSlerp, FACE_ROT, FACE_NORMAL } from './physics.js';
-import { cupSVG } from './cups.js';
+import { cupHTML, paintCup } from './cups.js';
 import { DICE } from './colors.js';
 import { playThud, playLift } from './sound.js';
 
@@ -38,7 +38,7 @@ export class DiceTable {
    * onLid(): the cup over the dice was tapped. onPeek(peeking): pressing and holding the cup.
    * onTap(): the uncovered table (the dice) was tapped, not flicked.
    */
-  constructor(el, { maxDice = 5, diceColor = 'white', cupColor = 'red', onHit = () => {}, onFlick = null, onTap = null, onLid = () => {}, onPeek = () => {} } = {}) {
+  constructor(el, { maxDice = 5, diceColor = 'white', cupColor = 'red', stickers, onHit = () => {}, onFlick = null, onTap = null, onLid = () => {}, onPeek = () => {} } = {}) {
     this.el = el;
     this.maxDice = maxDice;
     this.onHit = onHit;
@@ -62,7 +62,7 @@ export class DiceTable {
     this.probe = el.querySelector('.probe');
     this.shaker = el.querySelector('.shaker');
     this.lid = el.querySelector('.lid');
-    this.setColors({ dice: diceColor, cup: cupColor });
+    this.setColors({ dice: diceColor, cup: cupColor, stickers });
 
     // The cup over the dice: tap to lift it, press and hold to peek underneath.
     let holdTimer = null; let peeking = false; let downAt = 0;
@@ -73,6 +73,7 @@ export class DiceTable {
     this.lid.addEventListener('pointerdown', (e) => {
       if (!this.covered || this.busy) return;
       e.stopPropagation();
+      this.lid.setPointerCapture?.(e.pointerId); // the cup rises out from under your finger, so keep the press
       downAt = performance.now();
       holdTimer = setTimeout(() => { holdTimer = null; peeking = true; this.peek(true); onPeek(true); }, 230);
     });
@@ -85,6 +86,7 @@ export class DiceTable {
     });
     this.lid.addEventListener('pointerleave', () => { endPeek(); downAt = 0; });
     this.lid.addEventListener('pointercancel', () => { endPeek(); downAt = 0; });
+    this.endPeek = endPeek;
     this.lid.addEventListener('contextmenu', (e) => e.preventDefault());
     this.lid.addEventListener('keydown', (e) => {
       if ((e.key === 'Enter' || e.key === ' ') && this.covered && !this.busy) { e.preventDefault(); onLid(); }
@@ -119,18 +121,19 @@ export class DiceTable {
 
   destroy() { this.resizeObserver.disconnect(); cancelAnimationFrame(this.anim); }
 
-  // Dice and cup colors (Menu). Dice colors are CSS variables the 3D dice read.
-  setColors({ dice = this.diceColor, cup = this.cupColor } = {}) {
+  // Dice and cup colors, and the cup's stickers (Settings). Dice colors are CSS variables the 3D dice read.
+  setColors({ dice = this.diceColor, cup = this.cupColor, stickers = this.stickers } = {}) {
     const d = DICE[dice] ?? DICE.white;
     this.el.style.setProperty('--die-body', d.body);
     this.el.style.setProperty('--die-pip', d.pip);
     this.el.style.setProperty('--die-edge', d.edge);
     this.el.dataset.pips = d.pip === '#ffffff' ? 'light' : 'dark';
     this.diceColor = dice;
-    if (cup !== this.cupColor) {
-      this.cupColor = cup;
-      this.shaker.innerHTML = cupSVG('up', cup);
-      this.lid.innerHTML = cupSVG('down', cup);
+    if (cup !== this.cupColor || stickers !== this.stickers) {
+      this.cupColor = cup; this.stickers = stickers;
+      this.shaker.innerHTML = cupHTML('up', cup, stickers);
+      this.lid.innerHTML = cupHTML('down', cup, stickers);
+      if (stickers) { paintCup(this.shaker, stickers); paintCup(this.lid, stickers); }
     }
   }
 
@@ -498,6 +501,8 @@ export class DiceTable {
     const cx = (left + right) / 2;
     const bottom = fl.y + this.size * 0.3;
     Object.assign(this.lid.style, { left: `${cx - width / 2}px`, top: `${bottom - height}px`, width: `${width}px`, height: `${height}px` });
+    // Peeking lifts the cup until its rim clears the back row of dice.
+    this.lid.style.setProperty('--peek', `${Math.min(0, Math.round(Math.min(bl.y, br.y) - bottom - this.size * 0.35))}px`);
   }
 
   async cover() {
@@ -533,6 +538,6 @@ export class DiceTable {
     this.busy = false;
   }
 
-  // Press and hold the cup: it tips up at the front so you can see your dice.
+  // Press and hold the cup: it rises clear of the dice while you hold.
   peek(on) { if (this.covered) this.el.classList.toggle('peek', !!on); }
 }

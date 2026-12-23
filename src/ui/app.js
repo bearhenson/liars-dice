@@ -7,17 +7,22 @@ import {
 } from '../engine/game.js';
 import {
   createTable, restoreTable, seatName, total, inPlay, round, counts, isOver, winner, starter,
-  opponents, endRound, undoRound, canRoll, markRolled, setFirst, MIN_PLAYERS, MAX_PLAYERS, DEFAULT_PLAYERS, MAX_NAME,
+  opponents, endRound, undoRound, canRoll, markRolled, setFirst, setPlayers as setTablePlayers, movePlayer, seatAfterMove, MIN_PLAYERS, MAX_PLAYERS, DEFAULT_PLAYERS, MAX_NAME,
 } from '../engine/table.js';
 import { DiceTable } from './table.js';
 import { DICE, COLOR_ORDER } from './colors.js';
-import { CUPS, cupSVG } from './cups.js';
+import { CUPS, cupSVG, cupHTML, paintCup } from './cups.js';
+import { toDrawing } from './cupshape.js';
+import { MAX_STICKERS, SIZE, TURN, cleanSticker, cleanStickers, stickerAt, stickerRing, placeSticker, firstEmoji, emojiPicture, picturePicture, filePicture } from './stickers.js';
 import { playHit, playTap, playLose, setMuted } from './sound.js';
 import { ShakeDetector, motionForce } from './shake.js';
 
 const SAVE_KEY = 'liarsdice.game.v1';
 const SETTINGS_KEY = 'liarsdice.settings.v1';
 const TABLE_KEY = 'liarsdice.table.v1';
+// Swiping up on the table to roll. Off for now: too easy to do by accident on a phone.
+const FLICK_TO_ROLL = false;
+const STICKERS_KEY = 'liarsdice.stickers.v1';
 
 const app = document.getElementById('app');
 const layer = document.getElementById('layer');
@@ -26,7 +31,12 @@ const layer = document.getElementById('layer');
 const load = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 const save = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch { /* ignore */ } };
 
-const settings = { muted: false, calm: false, autoCover: false, maxDice: DEFAULT_DICE, diceColor: 'white', cupColor: 'red', shake: 'off', players: DEFAULT_PLAYERS, names: [], ...load(SETTINGS_KEY) };
+const savedSettings = load(SETTINGS_KEY);
+const settings = { muted: false, calm: false, autoCover: true, maxDice: DEFAULT_DICE, diceColor: 'white', cupColor: 'red', shake: 'off', players: DEFAULT_PLAYERS, names: [], ...savedSettings };
+// Cover after every roll used to start off, and got saved that way along with everything else.
+// Turn it on once for phones that played before; after that, whatever you pick is kept.
+if (savedSettings && !savedSettings.coverOn) settings.autoCover = true;
+settings.coverOn = true;
 settings.players = Math.min(MAX_PLAYERS, Math.max(MIN_PLAYERS, Math.round(Number(settings.players)) || DEFAULT_PLAYERS));
 if (!Array.isArray(settings.names)) settings.names = [];
 settings.first = Number.isInteger(settings.first) && settings.first < settings.players ? settings.first : 0;
@@ -40,6 +50,9 @@ const applyMotion = () => document.documentElement.classList.toggle('calm', !!se
 applyMotion();
 const buzz = (pattern) => { try { navigator.vibrate?.(pattern); } catch { /* ignore */ } };
 
+// Stickers on your cup, kept apart from the settings because pictures are big.
+let stickers = cleanStickers(load(STICKERS_KEY));
+
 let game = restore(load(SAVE_KEY)) ?? createGame({ maxDice: settings.maxDice });
 // The whole table: everyone's dice, kept by hand on this phone (src/engine/table.js). Only during a game.
 let tbl = game.started ? restoreTable(load(TABLE_KEY)) : null;
@@ -48,14 +61,16 @@ if (game.started && !tbl) {
   tbl = createTable({ players: DEFAULT_PLAYERS, dice: game.count + game.lost });
   for (let i = 0; i < game.lost; i++) tbl = endRound(tbl, 0, 1);
 }
-const ui = { busy: false, menu: false, view: 'dice', pick: null, confirmLose: false, confirmNew: false, peeking: false, shaking: false };
+const ui = { busy: false, menu: false, view: 'dice', pick: null, ending: false, loser: null, askNew: false, peeking: false, shaking: false };
 let table = null;
-let confirmTimer = null;
+let returnTo = null; // what to focus when a sheet or the table closes
 
 const setGame = (g) => { game = g; save(SAVE_KEY, g); };
 const setTable = (t) => { tbl = t; save(TABLE_KEY, t); };
 // One roll per round: after you roll, rolling waits until the round ends (someone loses a die).
 const rollLocked = () => game.started && !!tbl && !canRoll(tbl);
+// A sheet or the table is open over your dice, so nothing underneath may change.
+const overlayOpen = () => ui.menu || ui.askNew || ui.view === 'table';
 const saveSettings = () => save(SETTINGS_KEY, settings);
 
 // ================================================================== drawing
@@ -90,14 +105,14 @@ function myDice() {
 
 function hint() {
   if (!game.started) return 'Pick the dice and the players, then start.';
-  if (isOut(game)) return '';
+  if (isOut(game) || (tbl && isOver(tbl))) return '';
   if (ui.shaking) return 'Keep shaking… stop to pour them out!';
   if (ui.busy) return '';
   if (ui.peeking) return 'Peeking… let go to cover them again.';
-  const how = settings.shake !== 'off' ? 'Shake your phone to roll, or tap Roll.' : 'Tap Roll, or flick the table upward.';
+  const how = settings.shake !== 'off' ? 'Shake your phone to roll, or tap Roll.' : FLICK_TO_ROLL ? 'Tap Roll, or flick the table upward.' : 'Tap Roll.';
   if (game.rolls === 0) return how;
   if (!rollLocked()) return `Round ${tbl ? round(tbl) : ''}: time to roll! ${how}`.replace(' :', ':');
-  if (game.covered) return 'Hidden. Tap the cup to lift it, or hold to peek.';
+  if (game.covered) return 'Hidden. Hold the button or the cup to peek.';
   return 'Tap your dice to cover them before anyone sees!';
 }
 
@@ -125,6 +140,16 @@ function side() {
       </section>
       <button class="cta" data-action="start" ${ui.busy ? 'disabled' : ''}>Start game and roll 🎲</button>`;
   }
+  if (tbl && isOver(tbl)) {
+    const w = winner(tbl);
+    return `
+      <section class="panel out">
+        <div class="big">${w === 0 ? '🏆' : '🫗'}</div>
+        <h2>${w === 0 ? 'You win!' : `${name(w)} wins!`}</h2>
+        <p>${plural(tbl.lost.length, 'round')} played.</p>
+      </section>
+      <button class="cta" data-action="playagain">Play again</button>`;
+  }
   if (isOut(game)) {
     return `
       <section class="panel out">
@@ -132,16 +157,33 @@ function side() {
         <h2>You're out of dice!</h2>
         <p>Good game. Stick around and watch the others bluff.</p>
       </section>
-      <button class="cta" data-action="newgame">New game</button>`;
+      ${ui.ending ? roundOver() : `
+      <button class="cta" data-action="roundover">Round over</button>
+      <button class="ghost" data-action="opentable">See the table</button>`}`;
   }
-  const lidLabel = game.covered ? 'Lift cup' : 'Cover';
+  const locked = rollLocked();
+  const roll = `<button class="cta roll" data-action="roll" ${ui.busy ? 'disabled' : ''}>🎲 Roll</button>`;
+  // Holding this lifts the cup without your finger in the way of the dice (see the pointer events below).
+  const peek = `<button class="cta peek-btn" data-peek ${ui.busy ? 'disabled' : ''}>Hold to peek</button>`;
   return `
     <div class="controls">
-      <button class="cta roll" data-action="roll" ${ui.busy || rollLocked() ? 'disabled' : ''}>🎲 ${rollLocked() ? 'Rolled' : 'Roll'}</button>
-      <button class="cta cup-btn${game.covered ? ' lifted' : ''}" data-action="cup" ${ui.busy ? 'disabled' : ''}>${lidLabel}</button>
+      ${!locked ? roll : game.covered ? peek : ''}
+      <button class="cta cup-btn${game.covered ? ' lifted' : ''}" data-action="cup" ${ui.busy ? 'disabled' : ''}>${game.covered ? 'Lift cup' : 'Cover'}</button>
     </div>
-    ${ui.confirmLose ? whoWon(0, 'Who won? They start the next round.') : `
-    <button class="ghost lose-btn" data-action="lose" ${ui.busy ? 'disabled' : ''}>Lost a challenge? Put a die in (−1)</button>`}`;
+    ${ui.ending ? roundOver() : `
+    <button class="ghost lose-btn" data-action="roundover" ${ui.busy ? 'disabled' : ''}>Round over</button>`}`;
+}
+
+// The end of a round, on the dice screen: who lost a die, then who won. The second tap confirms.
+function roundOver() {
+  if (ui.loser !== null) return whoWon(ui.loser, `${iOr(ui.loser)} lost. Who won?`);
+  const c = counts(tbl);
+  return `
+    <section class="who-won" aria-label="Who lost">
+      <h2>Who lost a die?</h2>
+      <div class="first-pick">${c.map((n, i) => (n ? `<button data-action="lost" data-seat="${i}">${i === 0 ? 'I lost' : name(i)}</button>` : '')).join('')}</div>
+      <button class="text-btn" data-action="cancelwon">Cancel</button>
+    </section>`;
 }
 
 const esc = (v) => String(v).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -155,21 +197,35 @@ function playersStepper(n, enabled) {
   </div>`;
 }
 
+// In a sentence, you're your name if you typed one, or "I".
+const iOr = (i) => (i === 0 && !tbl.names[0] ? 'I' : name(i));
+const startsText = (i) => (iOr(i) === 'I' ? 'I start' : `${name(i)} starts`);
+const seatPlace = (i, n) => (n === 2 ? 'Across' : i === 1 ? 'Your left' : i === n - 1 ? 'Your right' : 'Next');
+// Where seat i sits in the circle: you at the bottom, then clockwise.
+function seatSpot(i, n) {
+  const a = Math.PI / 2 + (i * 2 * Math.PI) / n;
+  return { left: `${(50 + 39 * Math.cos(a)).toFixed(2)}%`, top: `${(50 + 39 * Math.sin(a)).toFixed(2)}%` };
+}
+
 // Names, going clockwise: seat 1 is the person on your left, the last seat the person on your right.
 function namesEditor(n, names) {
   return `
-    <h3>Names, going clockwise <small>(optional)</small></h3>
-    <p class="note left">Start with the person on your left and end with the person on your right.</p>
+    <h3>Names <small>(optional)</small></h3>
+    <div class="name-row my-name${n > 2 ? ' lined-up' : ''}"><span>Me</span><input aria-label="My name" data-seat="0" value="${esc(names[0] ?? '')}" placeholder="Your name" maxlength="${MAX_NAME}" autocomplete="off" autocapitalize="words" enterkeyhint="next"></div>
+    <p class="note left">Then go clockwise. Start with the person on your left and end with the person on your right.${n > 2 ? ' Drag the handles to rearrange.' : ''}</p>
     <div class="names">${Array.from({ length: n - 1 }, (_, k) => {
       const i = k + 1;
-      const where = n === 2 ? 'Across' : i === 1 ? 'Your left' : i === n - 1 ? 'Your right' : 'Next';
-      return `<label class="name-row"><span>${where}</span><input data-seat="${i}" value="${esc(names[i] ?? '')}" placeholder="Player ${i + 1}" maxlength="${MAX_NAME}" autocomplete="off" autocapitalize="words" enterkeyhint="next"></label>`;
+      const who = esc(names[i] || `Player ${i + 1}`);
+      return `<div class="name-row" data-row="${i}"><span>${seatPlace(i, n)}</span><input aria-label="${seatPlace(i, n)}"  data-seat="${i}" value="${esc(names[i] ?? '')}" placeholder="Player ${i + 1}" maxlength="${MAX_NAME}" autocomplete="off" autocapitalize="words" enterkeyhint="next">${n > 2 ? `
+        <button class="grip" data-grip="${i}" aria-label="Move ${who}, ${seatPlace(i, n)}. Drag, or use the up and down arrow keys.">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M5 8h14M5 12h14M5 16h14"/></svg>
+        </button>` : ''}</div>`;
     }).join('')}</div>`;
 }
 
 // Who starts round 1: picked before the game (after that, the winner of each round starts).
 function whoStarts(n, names, first) {
-  const label = (i) => (i === 0 ? 'You' : esc(names[i] || `Player ${i + 1}`));
+  const label = (i) => esc(names[i]?.trim() || (i === 0 ? 'Me' : `Player ${i + 1}`));
   return `
     <h3>Who starts round 1?</h3>
     <div class="first-pick" role="radiogroup" aria-label="Who starts round 1">${Array.from({ length: n }, (_, i) =>
@@ -206,10 +262,10 @@ function tableView() {
   const first = starter(tbl);
   const cup = CUPS[settings.cupColor]?.swatch || '#d21d25';
   const seats = c.map((n, i) => {
-    const a = Math.PI / 2 + (i * 2 * Math.PI) / tbl.players; // you at the bottom, then clockwise
+    const spot = seatSpot(i, tbl.players);
     const out = n === 0;
     const label = `${seatName(tbl, i)}: ${out ? 'out' : plural(n, 'die', 'dice')}${i === first ? ', starts' : ''}`;
-    return `<button class="seat${i === 0 ? ' me' : ''}${out ? ' out' : ''}${ui.pick === i ? ' picked' : ''}" style="left:${(50 + 39 * Math.cos(a)).toFixed(2)}%;top:${(50 + 39 * Math.sin(a)).toFixed(2)}%"
+    return `<button class="seat${i === 0 ? ' me' : ''}${out ? ' out' : ''}${ui.pick === i ? ' picked' : ''}" style="left:${spot.left};top:${spot.top}"
         data-action="pickseat" data-seat="${i}" aria-label="${esc(label)}" ${out || over ? 'disabled' : ''}>
       <span class="count">${out ? 'Out' : n}</span>
       <svg class="person" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="12" r="7.5"/><path d="M4 34c0-8.5 6.3-13.5 14-13.5S32 25.5 32 34z"/></svg>
@@ -221,24 +277,24 @@ function tableView() {
   const w = winner(tbl);
   const picked = ui.pick !== null && !over;
   return `
-    <div class="tview${layer.querySelector('.tview') ? '' : ' enter'}" role="dialog" aria-label="The table" style="--you:${cup}">
+    <div class="tview${ui.editOpen ? ' editing' : ''}${layer.querySelector('.tview') ? '' : ' enter'}" role="dialog" aria-modal="true" aria-label="The table" tabindex="-1" style="--you:${cup}">
       <header class="top">
         <button class="pill" data-action="closetable"><span aria-hidden="true">‹</span> My dice</button>
         <h2>The table</h2>
       </header>
-      <div class="ring">
+      <div class="ring${tbl.players > 7 ? ' many' : ''}">
         <div class="hub">${over
           ? `<small>Game over</small><strong class="win">${w === 0 ? 'You win!' : `${name(w)} wins!`}</strong><span>${plural(tbl.lost.length, 'round')}</span>`
           : `<small>Round ${round(tbl)}</small><strong>${inPlay(tbl)}</strong><span>dice in play</span><em>${tbl.lost.length} lost of ${total(tbl)}</em>`}</div>
         ${seats}
       </div>
       <div class="below">
-        ${picked ? whoWon(ui.pick, `${ui.pick === 0 ? 'You' : name(ui.pick)} lost round ${round(tbl)}. Who won?`) : ''}
-        ${!picked && !over ? `<p class="t-hint"><b>${first === 0 ? 'You start' : `${name(first)} starts`}</b>, then clockwise.
+        ${picked ? whoWon(ui.pick, `${iOr(ui.pick)} lost round ${round(tbl)}. Who won?`) : ''}
+        ${!picked && !over ? `<p class="t-hint"><b>${startsText(first)}</b>, then clockwise.
           End of a round? Tap whoever lost a die. Every phone should say Round ${round(tbl)}, ${inPlay(tbl)} dice.</p>` : ''}
         ${over ? '<button class="cta" data-action="playagain">Play again</button>' : ''}
         ${tbl.lost.length ? `<div class="log" aria-label="Who lost each round">${tbl.lost.map((s, k) => `<span>R${k + 1} ${name(s)}</span>`).join('')}</div>` : ''}
-        <details class="edit-players"${ui.editOpen ?? !tbl.lost.length ? ' open' : ''}>
+        <details class="edit-players"${ui.editOpen ? ' open' : ''}>
           <summary class="ghost" data-action="toggleedit">Players and names</summary>
           <div class="panel">
             <h2>Players</h2>
@@ -253,6 +309,8 @@ function tableView() {
     </div>`;
 }
 
+const sw = (on) => `<span class="switch ${on ? 'on' : ''}"><i></i></span>`;
+
 let mounted = false;
 function render() {
   if (!mounted) {
@@ -261,11 +319,12 @@ function render() {
       maxDice: game.maxDice,
       diceColor: settings.diceColor,
       cupColor: settings.cupColor,
+      stickers,
       onHit: (s) => { playHit(s); if (s > 0.5) buzz(8); },
-      onFlick: (power) => act('roll', power),
-      onTap: () => { if (game.started && !game.covered && !isOut(game)) act('cup'); }, // tap the dice to cover them
+      onFlick: FLICK_TO_ROLL ? (power) => act('roll', power) : null,
+      onTap: () => { if (game.started && !game.covered && !isOut(game) && !(tbl && isOver(tbl))) act('cup'); }, // tap the dice to cover them
       onLid: () => act('cup'),
-      onPeek: (on) => { ui.peeking = on; if (on) playTap(); update(); },
+      onPeek: showPeek,
     });
     table.sync(game.values, { covered: game.covered });
     mounted = true;
@@ -274,7 +333,22 @@ function render() {
   renderMenu();
 }
 
+// Redraw without losing the keyboard's place: find the same button again afterwards.
+function focusKey(el) {
+  if (!el?.dataset || !Object.keys(el.dataset).length) return null;
+  return Object.entries(el.dataset).map(([k, v]) => `[data-${k}="${CSS.escape(v)}"]`).join('');
+}
+function keepFocus(root, draw) {
+  const key = root.contains(document.activeElement) ? focusKey(document.activeElement) : null;
+  draw();
+  if (key) root.querySelector(key)?.focus({ preventScroll: true });
+}
+
 function update() {
+  keepFocus(app, drawGame);
+}
+
+function drawGame() {
   document.getElementById('newgame-btn').disabled = !game.started; // nothing to start over before the game
   document.getElementById('strip').innerHTML = strip();
   document.getElementById('my-dice').innerHTML = myDice();
@@ -282,11 +356,35 @@ function update() {
   document.getElementById('side').innerHTML = side();
 }
 
+// Sheets and the table. While one is open the game underneath is switched off (inert), focus
+// moves into it, and it goes back where it was when it closes. Redrawing keeps your place.
 function renderMenu() {
+  const kind = () => layer.lastElementChild?.getAttribute('aria-label') ?? layer.lastElementChild?.className ?? null;
+  const before = kind();
+  const scrolled = layer.lastElementChild?.scrollTop ?? 0;
+  if (!before) returnTo = focusKey(document.activeElement);
+  keepFocus(layer, drawLayer);
+  const now = kind();
+  app.inert = !!now;
+  if (now && now === before) layer.lastElementChild.scrollTop = scrolled;
+  else if (now) { if (!layer.contains(document.activeElement)) layer.lastElementChild.focus({ preventScroll: true }); }
+  else if (before && returnTo) app.querySelector(returnTo)?.focus({ preventScroll: true });
+}
+
+// The stickers on the big cup in the sticker sheet can be picked and dragged.
+function readyStickers() {
+  paintCup(layer, stickers);
+  const svg = layer.querySelector('.sticker-cup svg');
+  svg.removeAttribute('aria-hidden');
+  svg.insertAdjacentHTML('beforeend', stickers.list.map((s, i) => `
+    <g data-sticker="${i}" tabindex="0" role="button" aria-pressed="${ui.sticker === i}" aria-label="Sticker ${i + 1}. Drag, or use the arrow keys to move it."><path class="hit" d="${ringPath(s)}"/></g>`).join(''));
+}
+
+function drawLayer() {
   if (ui.askNew) {
     layer.innerHTML = `
       <div class="scrim" data-action="cancelnew"></div>
-      <div class="sheet confirm-new enter" role="alertdialog" aria-modal="true" aria-labelledby="ask-new-title">
+      <div class="sheet confirm-new enter" role="alertdialog" aria-modal="true" aria-label="Start a new game?" tabindex="-1">
         <div class="grabber"></div>
         <h2 id="ask-new-title">Start a new game?</h2>
         <p>Everyone's dice go back to the start and the round goes back to 1. Your players and names are kept.</p>
@@ -298,11 +396,10 @@ function renderMenu() {
   }
   if (ui.view === 'table' && tbl) { layer.innerHTML = tableView(); return; }
   if (!ui.menu) { layer.innerHTML = ''; return; }
-  const sw = (on) => `<span class="switch ${on ? 'on' : ''}"><i></i></span>`;
-  const locked = game.started;
+  if (ui.stickers) { layer.innerHTML = stickerSheet(); readyStickers(); return; }
   layer.innerHTML = `
     <div class="scrim" data-action="closemenu"></div>
-    <div class="sheet${layer.querySelector('.sheet') ? '' : ' enter'}" role="dialog" aria-label="Settings">
+    <div class="sheet${layer.querySelector('.sheet') ? '' : ' enter'}" role="dialog" aria-modal="true" aria-label="Settings" tabindex="-1">
       <div class="grabber"></div>
       <h2>Settings</h2>
       <div class="row-btn colors">
@@ -321,6 +418,10 @@ function renderMenu() {
           </button>`).join('')}
         </span>
       </div>
+      <button class="row-btn" data-action="stickers">
+        <span>✨ Cup stickers<small>${stickers.list.length ? `${plural(stickers.list.length, 'sticker')} on your cup.` : 'Add an emoji, a photo or a sticker.'}</small></span><span class="chev">›</span>
+      </button>
+      ${stickers.list.length ? uprightSwitch() : ''}
       <div class="row-btn seg-row">
         <span>📳 Shake to roll<small>Shake your phone like the cup. The dice pour out when you stop.</small></span>
         <span class="seg" role="radiogroup" aria-label="Shake to roll">
@@ -347,7 +448,7 @@ function renderMenu() {
           <p><b>The table</b> (tap the Round strip) keeps track of everyone's dice. Before the game, set the players and, if you like, their names going clockwise from your left. At the end of each round, tap whoever lost and then who won. Every phone keeps its own count, so call out the round and the dice left now and then to check they match.</p>
         </div>
       </details>
-      ${game.started ? `<button class="danger" data-action="newgame">${ui.confirmNew ? 'Tap again to start over' : 'New game'}</button>` : ''}
+      ${game.started ? `<button class="danger" data-action="asknew">New game</button>` : ''}
       <button class="cta" data-action="closemenu">Done</button>
     </div>`;
 }
@@ -357,6 +458,26 @@ async function animate(fn) {
   ui.busy = true; update();
   try { await fn(); } finally { ui.busy = false; update(); }
 }
+
+// A new round: whoever starts it comes up big on the screen, then fades away. It never blocks a
+// tap; touching anything (or a key) sends it off early. Resolves when it starts to fade.
+const CALL_MS = 2000;
+const callEl = document.getElementById('round-call');
+let endCall = null;
+function callRound() {
+  endCall?.();
+  if (!tbl || isOver(tbl)) return Promise.resolve();
+  const s = starter(tbl);
+  const mine = iOr(s) === 'I';
+  callEl.innerHTML = `<div><small>Round ${round(tbl)}</small> <strong>${mine ? 'I start' : name(s)}</strong>${mine ? '' : ' <span>starts</span>'}</div>`;
+  callEl.classList.add('show');
+  return new Promise((done) => {
+    const timer = setTimeout(() => endCall?.(), CALL_MS);
+    endCall = () => { clearTimeout(timer); endCall = null; callEl.classList.remove('show'); done(); };
+  });
+}
+document.addEventListener('pointerdown', () => endCall?.(), true);
+document.addEventListener('keydown', (e) => { if (!e.repeat) endCall?.(); }, true);
 
 const actions = {
   // Before the game: 1 to 10 dice each. The game's max follows the count, and is remembered for the next game.
@@ -376,11 +497,12 @@ const actions = {
     if (game.started) return;
     setGame(startGame(game));
     setTable(createTable({ players: settings.players, dice: game.count, names: settings.names, first: settings.first }));
-    ui.editOpen = undefined;
-    return actions.roll();
+    ui.editOpen = false;
+    // The name first, then the dice roll as it fades.
+    return animate(callRound).then(() => actions.roll());
   },
   roll: (power = 1) => {
-    if (!game.started || ui.busy || table.busy || isOut(game) || ui.menu || ui.view === 'table' || rollLocked()) return;
+    if (!game.started || ui.busy || table.busy || isOut(game) || overlayOpen() || rollLocked()) return;
     clearConfirm();
     setGame(roll(game));
     if (tbl) setTable(markRolled(tbl));
@@ -390,17 +512,21 @@ const actions = {
     });
   },
   cup: () => {
-    if (!game.started || ui.busy || table.busy || isOut(game)) return;
+    if (!game.started || ui.busy || table.busy || isOut(game) || overlayOpen()) return;
     clearConfirm();
     const cover = !game.covered;
     setGame(setCovered(game, cover));
     return animate(() => (cover ? table.cover() : table.uncover()));
   },
-  lose: () => {
-    if (!game.started || ui.busy || table.busy || isOut(game)) return;
-    // First tap asks who won (that answer is the confirm), so a mis-tap never costs you a die.
-    clearConfirm();
-    ui.confirmLose = true; playTap(); update();
+  // The round ended: who lost, then who won (that answer is the confirm), so a mis-tap never costs a die.
+  roundover: () => {
+    if (!tbl || isOver(tbl) || ui.busy || table.busy) return;
+    ui.ending = true; ui.loser = null; playTap(); update();
+    app.querySelector('.who-won')?.scrollIntoView({ block: 'nearest' });
+  },
+  lost: (el) => {
+    ui.loser = Number(el.dataset.seat); playTap(); update();
+    app.querySelector('.who-won')?.scrollIntoView({ block: 'nearest' });
   },
   cancelwon: () => {
     clearConfirm(); ui.pick = null; playTap(); update(); renderMenu();
@@ -411,15 +537,15 @@ const actions = {
     if (loser === 0 && (ui.busy || table.busy)) return; // your own dice are still moving
     clearConfirm(); ui.pick = null;
     if (tbl && w >= 0) setTable(endRound(tbl, loser, w));
-    if (loser !== 0) { playTap(); buzz(20); update(); renderMenu(); return; }
-    if (isOut(game)) { update(); renderMenu(); return; }
+    if (loser !== 0) { playTap(); buzz(20); update(); renderMenu(); callRound(); return; }
+    if (isOut(game)) { update(); renderMenu(); callRound(); return; }
     setGame(loseChallenge(game));
     playLose(); buzz([40, 60, 40]);
     renderMenu();
     return animate(async () => {
       await table.loseDie();
       table.sync(game.values, { covered: game.covered });
-    }).then(renderMenu);
+    }).then(() => { renderMenu(); callRound(); });
   },
   opentable: () => { if (!tbl) return; clearConfirm(); ui.view = 'table'; ui.pick = null; playTap(); renderMenu(); },
   closetable: () => { ui.view = 'dice'; ui.pick = null; playTap(); update(); renderMenu(); },
@@ -439,8 +565,8 @@ const actions = {
     }
     ui.pick = null; playTap(); update(); renderMenu();
   },
-  playagain: () => { ui.confirmNew = true; ui.view = 'dice'; return actions.newgame(); },
-  toggleedit: (el) => { ui.editOpen = !el.parentElement.open; },
+  playagain: () => actions.newgame(),
+  toggleedit: (el) => { ui.editOpen = !el.parentElement.open; el.closest('.tview').classList.toggle('editing', ui.editOpen); },
   first: (el) => {
     const i = Number(el.dataset.first);
     if (game.started) { if (!tbl || tbl.lost.length) return; setTable(setFirst(tbl, i)); }
@@ -448,8 +574,22 @@ const actions = {
   },
   pplus: () => setPlayers(1),
   pminus: () => setPlayers(-1),
-  menu: () => { ui.menu = true; ui.confirmNew = false; renderMenu(); },
-  closemenu: () => { ui.menu = false; ui.confirmNew = false; renderMenu(); },
+  menu: () => { ui.menu = true; ui.stickers = false; renderMenu(); },
+  closemenu: () => { ui.menu = false; ui.stickers = false; renderMenu(); },
+  stickers: () => { ui.stickers = true; ui.sticker = null; ui.stickerNote = ''; playTap(); renderMenu(); },
+  closestickers: () => { ui.stickers = false; playTap(); renderMenu(); layer.querySelector('[data-action=stickers]')?.focus({ preventScroll: true }); },
+  uprightstickers: () => { playTap(); setStickers({ ...stickers, upright: !stickers.upright }); },
+  photosticker: () => { photoInput.value = ''; photoInput.click(); },
+  smallersticker: () => changeSticker((s) => ({ size: s.size - SIZE.step })),
+  biggersticker: () => changeSticker((s) => ({ size: s.size + SIZE.step })),
+  turnsticker: () => changeSticker((s) => ({ turn: s.turn + TURN })),
+  removesticker: () => {
+    const i = ui.sticker;
+    if (!stickers.list[i]) return;
+    ui.sticker = null; ui.stickerNote = ''; playTap();
+    setStickers({ ...stickers, list: stickers.list.filter((_, k) => k !== i) });
+    layer.querySelector('[data-sticker]')?.focus({ preventScroll: true });
+  },
   dicecolor: (el) => {
     settings.diceColor = el.dataset.v; saveSettings(); applyColors();
     table.setColors({ dice: settings.diceColor }); playTap(); update(); renderMenu();
@@ -471,16 +611,15 @@ const actions = {
   autocover: () => { settings.autoCover = !settings.autoCover; saveSettings(); playTap(); renderMenu(); },
   mute: () => { settings.muted = !settings.muted; setMuted(settings.muted); saveSettings(); playTap(); renderMenu(); },
   calm: () => { settings.calm = !settings.calm; saveSettings(); applyMotion(); playTap(); renderMenu(); },
-  // The + button: always asks first, so a stray tap never wipes a game.
+  // New game always asks first (the + and Settings), so a stray tap never wipes a game.
   asknew: () => { if (!game.started) return; clearConfirm(); ui.askNew = true; ui.menu = false; playTap(); renderMenu(); },
   cancelnew: () => { ui.askNew = false; playTap(); renderMenu(); },
-  confirmnew: () => { ui.askNew = false; ui.confirmNew = true; return actions.newgame(); },
+  confirmnew: () => actions.newgame(),
   newgame: () => {
-    if (game.started && !isOut(game) && !ui.confirmNew) { ui.confirmNew = true; playTap(); renderMenu(); return; }
     clearConfirm();
-    ui.menu = false; ui.confirmNew = false; ui.view = 'dice'; ui.pick = null;
+    ui.menu = false; ui.askNew = false; ui.view = 'dice'; ui.pick = null;
     setGame(newGame(game));
-    setTable(null); ui.editOpen = undefined;
+    setTable(null); ui.editOpen = false;
     table.setMaxDice(game.maxDice);
     table.sync(game.values, { covered: false });
     playTap();
@@ -500,11 +639,11 @@ function setPlayers(step) {
   settings.players = Math.min(MAX_PLAYERS, Math.max(MIN_PLAYERS, now + step));
   if (settings.first >= settings.players) settings.first = 0;
   saveSettings(); playTap();
-  if (game.started) setTable(createTable({ players: settings.players, dice: tbl.dice, names: settings.names, first: Math.min(tbl.first, settings.players - 1) }));
+  if (game.started) setTable(setTablePlayers(tbl, settings.players, settings.names));
   update(); renderMenu();
 }
 
-function clearConfirm() { clearTimeout(confirmTimer); ui.confirmLose = false; }
+function clearConfirm() { ui.ending = false; ui.loser = null; }
 
 function act(name, arg) { return actions[name]?.(arg); }
 
@@ -513,25 +652,347 @@ document.addEventListener('click', (e) => {
   if (!el || !(app.contains(el) || layer.contains(el)) || el.disabled) return;
   act(el.dataset.action, el);
 });
+// Hold to peek: the dice show only while the button is held, by finger, mouse, Space or Enter.
+// Only the hint is redrawn, because replacing the button would lose the press.
+function showPeek(on) {
+  if (ui.peeking === on) return;
+  ui.peeking = on; if (on) playTap();
+  document.getElementById('hint').textContent = hint();
+}
+function buttonPeek(on) {
+  if (on && (!game.covered || ui.busy || table.busy || overlayOpen())) return;
+  if (!on && !ui.peeking) return;
+  table.peek(on); showPeek(on);
+}
+document.addEventListener('pointerdown', (e) => { if (e.target.closest?.('[data-peek]:not(:disabled)')) buttonPeek(true); });
+for (const ev of ['pointerup', 'pointercancel']) document.addEventListener(ev, () => buttonPeek(false));
+document.addEventListener('contextmenu', (e) => { if (e.target.closest?.('[data-peek]')) e.preventDefault(); });
+document.addEventListener('keydown', (e) => {
+  if ((e.key === ' ' || e.key === 'Enter') && e.target.closest?.('[data-peek]')) { e.preventDefault(); if (!e.repeat) buttonPeek(true); }
+});
+document.addEventListener('keyup', (e) => { if (e.key === ' ' || e.key === 'Enter') buttonPeek(false); });
+// Leaving the app or window drops the cup, so nobody sees your dice.
+window.addEventListener('blur', () => { table?.endPeek(); buttonPeek(false); });
+
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
+  if (ui.ending && !overlayOpen()) { act('cancelwon'); return; }
   if (ui.askNew) act('cancelnew');
+  else if (ui.stickers) act('closestickers');
   else if (ui.menu) act('closemenu');
   else if (ui.view === 'table') act('closetable');
 });
-// Names typed before the game (seat 1 is on your left, going clockwise). Saved as you type.
+// ================================================================== drag names to rearrange
+// Before the game and on the table. The other rows make room and the circle follows as you drag;
+// letting go saves the new order.
+function moveSeat(from, to) {
+  const names = Array.from({ length: MAX_PLAYERS }, (_, i) => settings.names[i] ?? '');
+  names.splice(to, 0, names.splice(from, 1)[0]);
+  settings.names = names;
+  settings.first = seatAfterMove(settings.first, from, to);
+  saveSettings();
+  if (game.started && tbl) setTable(movePlayer(tbl, from, to));
+  if (ui.pick !== null) ui.pick = seatAfterMove(ui.pick, from, to);
+  if (ui.loser !== null) ui.loser = seatAfterMove(ui.loser, from, to);
+  update(); renderMenu();
+}
+
+let drag = null;
+
+function startDrag(e, grip) {
+  const list = grip.closest('.names');
+  const rows = [...list.children];
+  const from = Number(grip.dataset.grip);
+  const box = (r) => r.getBoundingClientRect();
+  let scroller = list.parentElement;
+  while (scroller !== document.body && !(scroller.scrollHeight > scroller.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(scroller).overflowY))) scroller = scroller.parentElement;
+  if (scroller === document.body) scroller = document.scrollingElement;
+  drag = {
+    id: e.pointerId, list, rows, from, to: from, scroller, y: e.clientY, startY: e.clientY, startScroll: scroller.scrollTop,
+    pitch: rows.length > 1 ? box(rows[1]).top - box(rows[0]).top : box(rows[0]).height,
+    ring: layer.querySelector('.ring'), typed: rows.map((r) => r.querySelector('input').value.trim()),
+  };
+  grip.setPointerCapture?.(e.pointerId);
+  document.activeElement?.blur?.(); // put the keyboard away
+  list.classList.add('dragging');
+  rows[from - 1].classList.add('held');
+  playTap(); buzz(10);
+  drag.frame = requestAnimationFrame(dragFrame);
+}
+
+function dragFrame() {
+  const d = drag;
+  if (!d) return;
+  // Near the top or bottom edge the list scrolls by itself. On a phone the circle is the top edge.
+  const page = d.scroller === document.scrollingElement;
+  const view = page ? { top: 0, bottom: innerHeight } : d.scroller.getBoundingClientRect();
+  const ring = d.ring?.getBoundingClientRect();
+  const list = d.list.getBoundingClientRect();
+  const top = ring && ring.left < list.right && ring.right > list.left ? Math.max(view.top, ring.bottom) : view.top;
+  const last = d.rows.length;
+  if (d.y < top + 36 && d.to > 1) d.scroller.scrollTop -= 7;
+  else if (d.y > Math.min(view.bottom, innerHeight) - 36 && d.to < last) d.scroller.scrollTop += 7;
+  const lo = (1 - d.from) * d.pitch; const hi = (last - d.from) * d.pitch;
+  const dy = Math.max(lo, Math.min(hi, d.y - d.startY + d.scroller.scrollTop - d.startScroll));
+  d.rows[d.from - 1].style.transform = `translateY(${dy}px)`;
+  const to = d.from + Math.round(dy / d.pitch);
+  if (to !== d.to) { d.to = to; previewOrder(d); playTap(); buzz(5); }
+  d.frame = requestAnimationFrame(dragFrame);
+}
+
+// Show the order you'd get by letting go now: the rows, their labels and the circle.
+function previewOrder(d) {
+  const n = d.rows.length + 1;
+  d.rows.forEach((row, k) => {
+    const i = k + 1; const at = seatAfterMove(i, d.from, d.to);
+    if (i !== d.from) row.style.transform = `translateY(${(at - i) * d.pitch}px)`;
+    row.querySelector('span').textContent = seatPlace(at, n);
+    row.querySelector('input').placeholder = `Player ${at + 1}`;
+    const seat = d.ring?.querySelector(`.seat[data-seat="${i}"]`);
+    if (!seat) return;
+    Object.assign(seat.style, seatSpot(at, n));
+    seat.querySelector('.who').textContent = d.typed[k] || `Player ${at + 1}`;
+  });
+}
+
+function endDrag(keep) {
+  const d = drag;
+  if (!d) return;
+  drag = null;
+  cancelAnimationFrame(d.frame);
+  if (keep && d.to !== d.from) { moveSeat(d.from, d.to); return; }
+  update(); renderMenu();
+}
+
+document.addEventListener('pointerdown', (e) => {
+  const grip = e.target.closest?.('[data-grip]');
+  if (!grip || drag || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  e.preventDefault();
+  startDrag(e, grip);
+});
+document.addEventListener('pointermove', (e) => { if (drag?.id === e.pointerId) drag.y = e.clientY; });
+document.addEventListener('pointerup', (e) => { if (drag?.id === e.pointerId) { drag.y = e.clientY; endDrag(true); } });
+document.addEventListener('pointercancel', (e) => { if (drag?.id === e.pointerId) endDrag(false); });
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && drag) { e.stopImmediatePropagation(); endDrag(false); return; }
+  const grip = e.target.closest?.('[data-grip]');
+  const step = { ArrowUp: -1, ArrowDown: 1 }[e.key];
+  if (!grip || !step || drag) return;
+  e.preventDefault();
+  const from = Number(grip.dataset.grip); const to = from + step;
+  const root = layer.contains(grip) ? layer : app;
+  if (!root.querySelector(`[data-grip="${to}"]`)) return;
+  moveSeat(from, to); playTap();
+  root.querySelector(`[data-grip="${to}"]`)?.focus();
+}, true);
+
+// ================================================================== stickers on the cup
+const uprightSwitch = () => `
+      <button class="row-btn" data-action="uprightstickers" role="switch" aria-checked="${stickers.upright}">
+        <span>🙃 Keep stickers right side up<small>${stickers.upright ? 'They stay right side up when the cup covers your dice.' : 'They turn upside down with the cup.'}</small></span>${sw(stickers.upright)}
+      </button>`;
+
+function stickerSheet() {
+  const s = stickers.list[ui.sticker];
+  const full = stickers.list.length >= MAX_STICKERS;
+  return `
+    <div class="scrim" data-action="closemenu"></div>
+    <div class="sheet stickers" role="dialog" aria-modal="true" aria-label="Cup stickers" tabindex="-1">
+      <div class="grabber"></div>
+      <div class="sheet-top">
+        <button class="back" data-action="closestickers" aria-label="Back to Settings">‹</button>
+        <h2>Cup stickers</h2>
+      </div>
+      <div class="sticker-stage${stickers.list.length ? ' has' : ''}">
+        <figure class="sticker-cup">${cupHTML('up', settings.cupColor, stickers)}<figcaption>${stickers.list.length ? 'Drag to move' : 'Your cup'}</figcaption></figure>
+        <figure class="sticker-down" aria-hidden="true">${cupHTML('down', settings.cupColor, stickers)}<figcaption>Over your dice</figcaption></figure>
+      </div>
+      ${stickers.list.length ? `<div class="sticker-tools" role="group" aria-label="Change the picked sticker">
+        <button data-action="smallersticker" ${s && s.size > SIZE.min ? '' : 'disabled'}>Smaller</button>
+        <button data-action="biggersticker" ${s && s.size < SIZE.max ? '' : 'disabled'}>Bigger</button>
+        <button data-action="turnsticker" ${s ? '' : 'disabled'}>Turn</button>
+        <button class="remove" data-action="removesticker" ${s ? '' : 'disabled'}>Remove</button>
+      </div>` : ''}
+      <p class="note sticker-note" role="status">${ui.stickerNote || (full ? `That's all ${MAX_STICKERS}. Remove one to add another.` : '')}</p>
+      ${full ? '' : `
+      <div class="sticker-add">
+        <div class="emoji-field" contenteditable="true" role="textbox" tabindex="0" data-stickerfield="1" aria-label="Add an emoji or sticker from the keyboard" data-placeholder="😀 Emoji or sticker" autocorrect="off" spellcheck="false"></div>
+        <button class="photo-btn" data-action="photosticker">🖼️ Photo</button>
+      </div>
+      <p class="note left">${EMOJI_HELP}</p>`}
+      ${stickers.list.length ? uprightSwitch() : ''}
+      <button class="cta" data-action="closemenu">Done</button>
+    </div>`;
+}
+
+const EMOJI_HELP = matchMedia('(pointer: coarse)').matches
+  ? 'Tap the box and open the emoji keyboard. Your own stickers are there too. You can also paste one.'
+  : /Mac/.test(navigator.platform)
+    ? 'Click the box and press Control-Command-Space to pick an emoji. You can also paste or drop a picture.'
+    : 'Click the box and pick an emoji (Windows key and period). You can also paste or drop a picture.';
+
+// Save first: if the phone has no room, the cup stays as it was.
+function setStickers(next) {
+  try { localStorage.setItem(STICKERS_KEY, JSON.stringify(next)); } catch {
+    ui.stickerNote = "There's no room to save that on this device.";
+    renderMenu();
+    return false;
+  }
+  stickers = next;
+  table.setColors({ stickers });
+  renderMenu();
+  return true;
+}
+
+function changeSticker(change) {
+  const s = stickers.list[ui.sticker];
+  if (!s) return;
+  playTap(); ui.stickerNote = '';
+  setStickers({ ...stickers, list: stickers.list.map((o, i) => (i === ui.sticker ? cleanSticker({ ...o, ...change(o) }) : o)) });
+}
+
+// making: a picture on its way (see stickers.js), or null if there was nothing to use.
+async function addSticker(making, sorry = "That picture couldn't be used. Try another one.") {
+  if (ui.addingSticker) return;
+  ui.addingSticker = true;
+  let src = null;
+  try { src = await making; } catch { /* sorry, below */ }
+  ui.addingSticker = false;
+  if (!ui.stickers) return; // closed while the picture loaded
+  const n = stickers.list.length;
+  // Each new one lands a little off the last, so it never hides it.
+  const s = n < MAX_STICKERS ? cleanSticker({ src, x: [0, -0.4, 0.4, -0.35, 0.35][n], y: [0.55, 0.4, 0.4, 0.75, 0.75][n], size: n ? SIZE.start - 20 : SIZE.start }) : null;
+  if (!s) { ui.stickerNote = sorry; renderMenu(); return; }
+  const picked = ui.sticker;
+  ui.sticker = n; ui.stickerNote = '';
+  if (setStickers({ ...stickers, list: [...stickers.list, s] })) {
+    playTap(); buzz(10);
+    layer.querySelector('.sticker-stage')?.scrollIntoView({ block: 'nearest' });
+  } else { ui.sticker = picked; renderMenu(); }
+}
+
+// Photos come from the phone's own picker. It lives outside the sheet so a redraw can't lose the answer.
+const photoInput = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/*', hidden: true });
+document.body.append(photoInput);
+photoInput.addEventListener('change', () => { if (photoInput.files[0]) addSticker(filePicture(photoInput.files[0])); });
+
+// The keyboard puts an emoji in the box as text, and a sticker as a picture. Safari doesn't always
+// send an input event for a sticker, so watch the box itself.
+const NOT_EMOJI = 'Pick an emoji or a sticker from the emoji keyboard.';
+new MutationObserver(() => {
+  const box = layer.querySelector('[data-stickerfield]');
+  if (box && box.childNodes.length && !ui.composing) takeSticker(box);
+}).observe(layer, { childList: true, characterData: true, subtree: true });
+document.addEventListener('compositionstart', (e) => { if (e.target.closest?.('[data-stickerfield]')) ui.composing = true; });
+document.addEventListener('compositionend', (e) => {
+  ui.composing = false;
+  const box = e.target.closest?.('[data-stickerfield]');
+  if (box?.childNodes.length) takeSticker(box);
+});
+
+function takeSticker(box) {
+  // The plain picture inside, which any browser can draw; only ones already on this device.
+  const src = box.querySelector('img')?.getAttribute('src') ?? '';
+  const emoji = firstEmoji(box.textContent);
+  const typed = box.textContent.trim();
+  const making = /^(blob:|data:image\/)/.test(src) ? picturePicture(src) : emoji ? Promise.resolve(emojiPicture(emoji)) : null;
+  box.textContent = '';
+  if (making) { box.blur(); addSticker(making); } else if (src || typed) sayStickerNote(NOT_EMOJI);
+}
+// Only the words change, so the keyboard stays up.
+function sayStickerNote(text) {
+  ui.stickerNote = text;
+  const note = layer.querySelector('.sticker-note');
+  if (note) note.textContent = text;
+}
+
+// Pasting or dropping a picture or an emoji. Nothing is ever fetched from the web.
+function takeTransfer(e, data) {
+  if (!e.target.closest?.('.sheet.stickers')) return;
+  e.preventDefault();
+  if (stickers.list.length >= MAX_STICKERS) return;
+  const file = [...(data?.files ?? [])].find((f) => f.type.startsWith('image/'));
+  const emoji = firstEmoji(data?.getData('text/plain') ?? '');
+  if (file) addSticker(filePicture(file));
+  else if (emoji) addSticker(Promise.resolve(emojiPicture(emoji)));
+  else sayStickerNote('Only an emoji or a picture can go on your cup.');
+}
+document.addEventListener('paste', (e) => takeTransfer(e, e.clipboardData));
+document.addEventListener('dragover', (e) => { if (e.target.closest?.('.sheet.stickers')) e.preventDefault(); });
+document.addEventListener('drop', (e) => takeTransfer(e, e.dataTransfer));
+
+// Drag a sticker around the upright cup. Both cups follow; letting go saves.
+let moving = null;
+const cupPoint = (e) => {
+  const svg = layer.querySelector('.sticker-cup svg');
+  return new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse());
+};
+// The dashed ring around a sticker, which is also where you can grab it.
+const ringPath = (s) => `M${stickerRing(s, 'up', stickers.upright, Math.max(24, s.size / 2 + 3)).map((p) => `${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' L')} Z`;
+// Mid-drag: at most once a frame, however fast the moves come in.
+function showMoving() {
+  if (!moving || moving.frame) return;
+  moving.frame = requestAnimationFrame(() => {
+    if (!moving) return;
+    moving.frame = 0;
+    const { i, s } = moving;
+    layer.querySelector(`.sticker-cup [data-sticker="${i}"] .hit`)?.setAttribute('d', ringPath(s));
+    paintCup(layer, { ...stickers, list: stickers.list.map((o, k) => (k === i ? s : o)) }, true);
+  });
+}
+function pickSticker(i) {
+  ui.sticker = i; ui.stickerNote = ''; renderMenu();
+}
+document.addEventListener('pointerdown', (e) => {
+  const el = e.target.closest?.('.sticker-cup [data-sticker]');
+  if (!el || moving || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  e.preventDefault();
+  const i = Number(el.dataset.sticker);
+  // Mark it without redrawing: replacing what's under your finger would end the drag.
+  ui.sticker = i; ui.stickerNote = '';
+  layer.querySelectorAll('.sticker-cup [data-sticker]').forEach((g, k) => g.setAttribute('aria-pressed', k === i));
+  const at = cupPoint(e); const on = placeSticker(stickers.list[i], 'up'); const mid = toDrawing('up', on.d, on.a);
+  moving = { id: e.pointerId, i, dx: mid.x - at.x, dy: mid.y - at.y, s: stickers.list[i] };
+  playTap();
+});
+document.addEventListener('pointermove', (e) => {
+  if (moving?.id !== e.pointerId) return;
+  const at = cupPoint(e);
+  moving.s = { ...moving.s, ...stickerAt(at.x + moving.dx, at.y + moving.dy) };
+  showMoving();
+});
+for (const ev of ['pointerup', 'pointercancel']) document.addEventListener(ev, (e) => {
+  if (moving?.id !== e.pointerId) return;
+  const { i, s } = moving;
+  moving = null;
+  if (ev === 'pointerup') setStickers({ ...stickers, list: stickers.list.map((o, k) => (k === i ? s : o)) });
+  else renderMenu();
+});
+// Without dragging: Tab to a sticker, move it with the arrow keys, Delete takes it off.
+document.addEventListener('keydown', (e) => {
+  const el = e.target.closest?.('.sticker-cup [data-sticker]');
+  if (!el) return;
+  const step = { ArrowLeft: [-0.08, 0], ArrowRight: [0.08, 0], ArrowUp: [0, -0.04], ArrowDown: [0, 0.04] }[e.key];
+  if (step) { e.preventDefault(); ui.sticker = Number(el.dataset.sticker); changeSticker((s) => ({ x: s.x + step[0], y: s.y + step[1] })); }
+  else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pickSticker(Number(el.dataset.sticker)); }
+  else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); ui.sticker = Number(el.dataset.sticker); act('removesticker'); }
+});
+
+// Names typed before the game (seat 0 is you, seat 1 is on your left, going clockwise). Saved as you type.
 document.addEventListener('input', (e) => {
   const seat = Number(e.target?.dataset?.seat);
-  if (!seat) return;
+  if (!Number.isInteger(seat)) return;
   const v = e.target.value.slice(0, MAX_NAME);
   settings.names[seat] = v;
   saveSettings();
-  for (const chip of document.querySelectorAll(`[data-first="${seat}"]`)) chip.textContent = v.trim() || `Player ${seat + 1}`;
+  for (const chip of document.querySelectorAll(`[data-first="${seat}"]`)) chip.textContent = v.trim() || (seat === 0 ? 'Me' : `Player ${seat + 1}`);
   if (game.started && tbl && seat < tbl.players) {
     // Rename on the table too, without redrawing the form you're typing in.
     setTable({ ...tbl, names: tbl.names.map((n, i) => (i === seat ? v.replace(/\s+/g, ' ').trim() : n)) });
     const who = layer.querySelector(`.seat[data-seat="${seat}"] .who`);
     if (who) who.textContent = seatName(tbl, seat);
+    const starts = layer.querySelector('.t-hint b');
+    if (starts && starter(tbl) === seat) starts.innerHTML = startsText(seat);
   }
 });
 
@@ -540,7 +1001,7 @@ render();
 // ================================================================== shake to roll
 // Shake the phone like the cup: it rattles for as long as you shake, then pours when you stop.
 const shaker = new ShakeDetector(settings.shake);
-const canShake = () => game.started && !isOut(game) && !ui.menu && !ui.askNew && ui.view !== 'table' && !ui.busy && !table.busy && !rollLocked();
+const canShake = () => game.started && !isOut(game) && !overlayOpen() && !ui.busy && !table.busy && !rollLocked();
 
 window.addEventListener('devicemotion', (e) => {
   if (settings.shake === 'off' || (!ui.shaking && !canShake())) return;
@@ -554,6 +1015,7 @@ setInterval(() => { if (shaker.tick(performance.now()) && ui.shaking) finishShak
 
 function startShake() {
   if (!canShake()) { shaker.reset(); return; }
+  endCall?.();
   clearConfirm();
   setGame(roll(game));
   if (tbl) setTable(markRolled(tbl));
