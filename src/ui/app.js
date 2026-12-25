@@ -381,7 +381,7 @@ function update() {
 }
 
 function drawGame() {
-  document.getElementById('newgame-btn').disabled = !game.started; // nothing to start over before the game
+  document.getElementById('newgame-btn').disabled = !game.started || ui.busy; // nothing to start over before the game, or mid-roll
   const setup = app.querySelector('.game').classList;
   if (setup.contains('setting-up') === game.started) {
     // The buttons need a different amount of room now, so the table takes what's left.
@@ -637,7 +637,8 @@ const actions = {
     }
     ui.pick = null; playTap(); update(); renderMenu();
   },
-  playagain: () => actions.newgame(),
+  // Not while your dice are moving: starting over then would leave the game stuck as busy.
+  playagain: () => { if (!ui.busy && !table.busy) actions.newgame(); },
   togglenames: (el) => {
     const row = el.parentElement;
     ui.namesOpen = !row.open;
@@ -689,7 +690,7 @@ const actions = {
   mute: () => { settings.muted = !settings.muted; setMuted(settings.muted); saveSettings(); playTap(); renderMenu(); },
   calm: () => { settings.calm = !settings.calm; saveSettings(); applyMotion(); playTap(); renderMenu(); },
   // New game always asks first, so a stray tap never wipes a game.
-  asknew: () => { if (!game.started) return; clearConfirm(); ui.askNew = true; ui.menu = false; playTap(); renderMenu(); },
+  asknew: () => { if (!game.started || ui.busy || table.busy) return; clearConfirm(); ui.askNew = true; ui.menu = false; playTap(); renderMenu(); },
   cancelnew: () => { ui.askNew = false; playTap(); renderMenu(); },
   confirmnew: () => actions.newgame(),
   // An accidental roll: the one way to roll twice in a round. It always asks, and says it's only for mistakes.
