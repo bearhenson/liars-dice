@@ -2,6 +2,14 @@
 
 Changes players can see, newest first, in the [Keep a Changelog](https://keepachangelog.com) style. The version names match `docs/ROADMAP.md`. When you ship a change players will notice, add it under a new version with the date.
 
+## 1.8.1: Fixes (2026-12-24)
+
+### Fixed
+- Starting a new game while your dice were still landing could leave Start game greyed out until you reloaded. The + button now waits until the dice stop, and Play again does too.
+
+### Added
+- Tests run automatically on every pull request, so a change that breaks a rule can't go live by accident.
+
 ## 1.8: Keep shaking (2026-12-23)
 
 ### Added

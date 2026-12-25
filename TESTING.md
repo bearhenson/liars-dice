@@ -16,6 +16,8 @@ Run `npm test` (Node 18 or later, nothing to install). It uses Node's built-in t
 | `tests/stickers.test.js` | Cup stickers: they turn over with the cup or stay right side up, never leave the cup, whole emoji are found, damaged saves lose only the bad ones |
 | `tests/look.test.js` | Small text and the keyboard focus ring stand out enough from what's behind them, and every script is saved for playing offline |
 
+GitHub runs `npm test` on every pull request (the **Tests** check, `.github/workflows/tests.yml`). Don't merge while it's red.
+
 Add a test for every rule change or bug fix. The engine and the pure helpers take an `rng` so a test can fix the dice.
 
 ## By hand
