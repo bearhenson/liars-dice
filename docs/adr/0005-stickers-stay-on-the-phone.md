@@ -1,6 +1,6 @@
 # 0005. Cup stickers are pictures kept on the phone
 
-Date: 2026-12-23 · Status: Accepted
+Date: 2026-12-23 · Status: Accepted. The keyboard box is replaced by 0007.
 
 ## Context
 Players want stickers on their cup: an emoji, one of their own photos, or a sticker from the phone. A web page can't open the phone's emoji or sticker library itself. Only the keyboard can, and only into a text box.
