@@ -2,6 +2,12 @@
 
 Changes players can see, newest first, in the [Keep a Changelog](https://keepachangelog.com) style. The version names match `docs/ROADMAP.md`. When you ship a change players will notice, add it under a new version with the date.
 
+## 1.9: Easier emoji stickers (2026-12-30)
+
+### Changed
+- Picking an emoji for your cup works like it does in Rattle: tap Emoji and choose from more than 600, in categories you can search. There's no text box and no switching to the emoji keyboard, and it works offline.
+- Stickers from the phone's own keyboard, such as Memoji, can't be added from the keyboard any more. Photos still work, and on a computer so does pasting.
+
 ## 1.8.1: Fixes (2026-12-24)
 
 ### Fixed

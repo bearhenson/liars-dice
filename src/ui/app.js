@@ -13,7 +13,8 @@ import { DiceTable } from './table.js';
 import { DICE, COLOR_ORDER } from './colors.js';
 import { CUPS, cupSVG, cupHTML, paintCup } from './cups.js';
 import { toDrawing } from './cupshape.js';
-import { MAX_STICKERS, SIZE, TURN, cleanSticker, cleanStickers, stickerAt, stickerRing, placeSticker, firstEmoji, emojiPicture, picturePicture, filePicture } from './stickers.js';
+import { MAX_STICKERS, SIZE, TURN, cleanSticker, cleanStickers, stickerAt, stickerRing, placeSticker, firstEmoji, emojiPicture, filePicture } from './stickers.js';
+import { EmojiPicker } from './emojipicker.js';
 import { audioContext, playHit, playTap, playLose, playLead, playFanfare, playFireworks, setMuted } from './sound.js';
 import { throwConfetti, stopConfetti } from './confetti.js';
 import { ShakeDetector, RollHold, motionForce } from './shake.js';
@@ -657,6 +658,7 @@ const actions = {
   stickers: () => { ui.stickers = true; ui.sticker = null; ui.stickerNote = ''; playTap(); renderMenu(); },
   closestickers: () => { ui.stickers = false; playTap(); renderMenu(); layer.querySelector('[data-action=stickers]')?.focus({ preventScroll: true }); },
   uprightstickers: () => { playTap(); setStickers({ ...stickers, upright: !stickers.upright }); },
+  emojisticker: (el) => { playTap(); emojiPicker.open(el, (emoji) => addSticker(Promise.resolve().then(() => emojiPicture(emoji)))); },
   photosticker: () => { photoInput.value = ''; photoInput.click(); },
   smallersticker: () => changeSticker((s) => ({ size: s.size - SIZE.step })),
   biggersticker: () => changeSticker((s) => ({ size: s.size + SIZE.step })),
@@ -770,7 +772,7 @@ document.addEventListener('keyup', (e) => { if (e.key === ' ' || e.key === 'Ente
 window.addEventListener('blur', () => { table?.endPeek(); buttonPeek(false); });
 
 document.addEventListener('keydown', (e) => {
-  if (e.key !== 'Escape') return;
+  if (e.key !== 'Escape' || emojiPicker.dialog.open) return; // the picker closes itself
   if (ui.ending && !overlayOpen()) { act('cancelwon'); return; }
   if (ui.askNew) act('cancelnew');
   else if (ui.askUnlock) act('cancelunlock');
@@ -913,20 +915,17 @@ function stickerSheet() {
       <p class="note sticker-note" role="status">${ui.stickerNote || (full ? `That's all ${MAX_STICKERS}. Remove one to add another.` : '')}</p>
       ${full ? '' : `
       <div class="sticker-add">
-        <div class="emoji-field" contenteditable="true" role="textbox" tabindex="0" data-stickerfield="1" aria-label="Add an emoji or sticker from the keyboard" data-placeholder="😀 Emoji or sticker" autocorrect="off" spellcheck="false"></div>
+        <button class="emoji-btn" data-action="emojisticker" aria-haspopup="dialog">😀 Emoji</button>
         <button class="photo-btn" data-action="photosticker">🖼️ Photo</button>
       </div>
-      <p class="note left">${EMOJI_HELP}</p>`}
+      ${CAN_PASTE ? '<p class="note left">You can also paste an emoji or sticker, or drop a picture.</p>' : ''}`}
       ${stickers.list.length ? uprightSwitch() : ''}
       <div class="sheet-foot"><button class="cta" data-action="closemenu">Done</button></div>
     </div>`;
 }
 
-const EMOJI_HELP = matchMedia('(pointer: coarse)').matches
-  ? 'Tap the box and open the emoji keyboard. Your own stickers are there too. You can also paste one.'
-  : /Mac/.test(navigator.platform)
-    ? 'Click the box and press Control-Command-Space to pick an emoji. You can also paste or drop a picture.'
-    : 'Click the box and pick an emoji (Windows key and period). You can also paste or drop a picture.';
+// A phone has no way to paste without a text box, so don't suggest it there.
+const CAN_PASTE = matchMedia('(any-pointer: fine)').matches;
 
 // Save first: if the phone has no room, the cup stays as it was.
 function setStickers(next) {
@@ -968,35 +967,14 @@ async function addSticker(making, sorry = "That picture couldn't be used. Try an
   } else { ui.sticker = picked; renderMenu(); }
 }
 
+const emojiPicker = new EmojiPicker();
+
 // Photos come from the phone's own picker. It lives outside the sheet so a redraw can't lose the answer.
 const photoInput = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/*', hidden: true });
 document.body.append(photoInput);
 photoInput.addEventListener('change', () => { if (photoInput.files[0]) addSticker(filePicture(photoInput.files[0])); });
 
-// The keyboard puts an emoji in the box as text, and a sticker as a picture. Safari doesn't always
-// send an input event for a sticker, so watch the box itself.
-const NOT_EMOJI = 'Pick an emoji or a sticker from the emoji keyboard.';
-new MutationObserver(() => {
-  const box = layer.querySelector('[data-stickerfield]');
-  if (box && box.childNodes.length && !ui.composing) takeSticker(box);
-}).observe(layer, { childList: true, characterData: true, subtree: true });
-document.addEventListener('compositionstart', (e) => { if (e.target.closest?.('[data-stickerfield]')) ui.composing = true; });
-document.addEventListener('compositionend', (e) => {
-  ui.composing = false;
-  const box = e.target.closest?.('[data-stickerfield]');
-  if (box?.childNodes.length) takeSticker(box);
-});
-
-function takeSticker(box) {
-  // The plain picture inside, which any browser can draw; only ones already on this device.
-  const src = box.querySelector('img')?.getAttribute('src') ?? '';
-  const emoji = firstEmoji(box.textContent);
-  const typed = box.textContent.trim();
-  const making = /^(blob:|data:image\/)/.test(src) ? picturePicture(src) : emoji ? Promise.resolve(emojiPicture(emoji)) : null;
-  box.textContent = '';
-  if (making) { box.blur(); addSticker(making); } else if (src || typed) sayStickerNote(NOT_EMOJI);
-}
-// Only the words change, so the keyboard stays up.
+// Only the words change, preserving the active control.
 function sayStickerNote(text) {
   ui.stickerNote = text;
   const note = layer.querySelector('.sticker-note');
@@ -1005,7 +983,7 @@ function sayStickerNote(text) {
 
 // Pasting or dropping a picture or an emoji. Nothing is ever fetched from the web.
 function takeTransfer(e, data) {
-  if (!e.target.closest?.('.sheet.stickers')) return;
+  if (!layer.querySelector('.sheet.stickers') || e.target.closest?.('.emoji-picker')) return;
   e.preventDefault();
   if (stickers.list.length >= MAX_STICKERS) return;
   const file = [...(data?.files ?? [])].find((f) => f.type.startsWith('image/'));
@@ -1015,7 +993,7 @@ function takeTransfer(e, data) {
   else sayStickerNote('Only an emoji or a picture can go on your cup.');
 }
 document.addEventListener('paste', (e) => takeTransfer(e, e.clipboardData));
-document.addEventListener('dragover', (e) => { if (e.target.closest?.('.sheet.stickers')) e.preventDefault(); });
+document.addEventListener('dragover', (e) => { if (layer.querySelector('.sheet.stickers')) e.preventDefault(); });
 document.addEventListener('drop', (e) => takeTransfer(e, e.dataTransfer));
 
 // Drag a sticker around the upright cup. Both cups follow; letting go saves.

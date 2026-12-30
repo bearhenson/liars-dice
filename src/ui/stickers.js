@@ -1,4 +1,4 @@
-// Stickers on the party cup: an emoji, a photo, or a sticker from the phone's own keyboard.
+// Stickers on the party cup: an emoji, a photo, or a pasted picture.
 // Each one becomes a small picture with a white edge, kept on this phone and never sent anywhere.
 //
 // A sticker is { src, x, y, size, turn }: src is a picture as a data: URL. x (-1 to 1) goes left to
@@ -221,7 +221,7 @@ export function emojiPicture(emoji) {
 }
 
 // url: a blob: or data: picture already on this device. Resolves to null if it can't be read.
-export async function picturePicture(url) {
+async function picturePicture(url) {
   const img = new Image();
   img.src = url;
   try { await img.decode(); return finish(img, img.naturalWidth || PICTURE, img.naturalHeight || PICTURE); } catch { return null; }

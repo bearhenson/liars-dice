@@ -456,20 +456,55 @@ div.row-btn.colors { display: block; padding: 10px 6px 8px; }
 .sticker-cup [aria-pressed="true"] .hit { stroke: #fff; stroke-width: 2.5; stroke-dasharray: 7 5; }
 .sticker-cup [data-sticker]:focus-visible .hit { stroke: var(--sun); stroke-width: 4; stroke-dasharray: none; }
 .sticker-tools { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px; }
-.sticker-tools button, .photo-btn, .emoji-field { min-height: 46px; padding: 0 4px; border: 0; border-radius: 14px; background: var(--paper-2); font-weight: 800; font-size: 1rem; }
+.sticker-tools button, .photo-btn, .emoji-btn { min-height: 46px; padding: 0 4px; border: 0; border-radius: 14px; background: var(--paper-2); font-weight: 800; font-size: 1rem; }
 .sticker-tools button:disabled { opacity: .4; cursor: default; }
 .sticker-tools .remove { color: #b3261a; }
 .sticker-note { min-height: 1.35em; margin: 6px 0; }
 .sticker-add { display: grid; grid-template-columns: 1.3fr 1fr; gap: 8px; }
-.photo-btn, .emoji-field { min-height: 54px; font-size: clamp(.9rem, 4.4vw, 1.05rem); background: #fff; box-shadow: 0 0 0 1.5px var(--line) inset; }
-.emoji-field {
-  display: grid; place-items: center; overflow: hidden; cursor: text; -webkit-user-select: text; user-select: text;
-  border: 2px dashed var(--sun-deep); box-shadow: none; white-space: nowrap;
-}
-.emoji-field:empty::before { content: attr(data-placeholder); pointer-events: none; }
-.emoji-field:focus { outline: 3px solid var(--ring); outline-offset: 2px; }
-.emoji-field img { max-height: 40px; }
+.photo-btn, .emoji-btn { min-height: 54px; font-size: clamp(.9rem, 4.4vw, 1.05rem); background: #fff; box-shadow: 0 0 0 1.5px var(--line) inset; }
 .sheet.stickers .note.left { margin: 6px 2px 12px; }
+/* The emoji picker, the same as Rattle's. */
+/* Native modal provides focus containment, Escape and a backdrop without opening a keyboard. */
+.emoji-picker {
+  position: fixed; inset: var(--picker-center, 50%) 0 auto; transform: translateY(-50%);
+  width: min(540px, calc(100% - 24px)); height: min(540px, calc(var(--picker-height, 100dvh) - 24px));
+  max-height: calc(var(--picker-height, 100dvh) - 24px); max-width: none; margin: 0 auto; padding: 16px;
+  border: 0; border-radius: 24px; background: var(--paper); color: var(--ink);
+  box-shadow: 0 20px 65px rgba(0,0,0,.45); overflow: hidden;
+}
+.emoji-picker[open] { display: flex; flex-direction: column; gap: 10px; }
+.emoji-picker::backdrop { background: rgba(10,8,30,.58); }
+.sheet-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-shrink: 0; }
+.sheet-close { flex-shrink: 0; width: 44px; height: 44px; align-self: flex-start; border: 0; border-radius: 50%; background: var(--paper-2); font-weight: 800; }
+.emoji-picker .sheet-heading { flex: 0 0 auto; margin: 0; }
+.emoji-picker .sheet-heading h2 { font-size: 1.3rem; margin: 0; }
+.emoji-search {
+  width: 100%; min-height: 44px; flex: 0 0 auto; border: 1px solid var(--line); border-radius: 12px;
+  background: #fff; padding: 8px 12px; color: var(--ink); font: inherit; font-size: 16px;
+}
+.emoji-groups { display: flex; flex: 0 0 auto; gap: 6px; overflow-x: auto; padding: 2px; }
+.emoji-groups button {
+  flex: 0 0 auto; min-height: 44px; padding: 0 12px; border: 0; border-radius: 12px;
+  background: var(--paper-2); color: var(--ink); font-weight: 700; white-space: nowrap;
+}
+.emoji-groups button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+.emoji-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); grid-auto-rows: 48px;
+  align-content: start; gap: 4px; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  flex: 1 1 auto; padding: 2px;
+}
+.emoji-grid button {
+  min-width: 44px; min-height: 44px; border: 0; border-radius: 10px; background: #fff; cursor: pointer;
+  font: 1.65rem "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+}
+.emoji-grid button:active { background: var(--sun); }
+.emoji-grid button[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--ink); background: var(--paper-2); }
+.emoji-picker button:focus-visible, .emoji-search:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+.emoji-empty { margin: 0; color: var(--muted); font-size: .9rem; }
+@media (hover: hover) { .emoji-grid button:hover { background: var(--paper-2); } }
+@media (orientation: landscape) and (max-height: 420px) {
+  .emoji-picker { padding: 10px 12px; gap: 6px; }
+}
 
 /* ------------------------------------------------------------ the table: everyone's dice */
 /* Setup: dice and players side by side, then names going clockwise from your left. */

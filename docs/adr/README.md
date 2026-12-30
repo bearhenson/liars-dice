@@ -10,6 +10,7 @@ Short notes on the big choices in Liar's Dice: what we decided, why, and what it
 | 0004 | `0004-track-the-table-by-hand.md`: each phone tracks the whole table by hand; one die per round, the winner starts, play goes clockwise | Accepted |
 | 0005 | `0005-stickers-stay-on-the-phone.md`: cup stickers are small pictures saved on the phone, never uploaded | Accepted |
 | 0006 | `0006-unlock-an-accidental-roll.md`: an accidental roll can be unlocked, after a warning that it's only for mistakes | Accepted |
+| 0007 | `0007-built-in-emoji-picker.md`: pick emoji stickers from a list inside the game, copied from Rattle, instead of the phone's emoji keyboard | Accepted |
 
 ## Writing a new one
 
