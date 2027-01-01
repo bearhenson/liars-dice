@@ -49,8 +49,13 @@
 ## ✅ Version 1.9: Easier emoji stickers (done)
 - Tap Emoji to pick a sticker from a searchable list, the same picker as Rattle
 
+## ✅ Version 1.10: Your own table (done)
+- Felt colors, Space and Nature pictures or your own photo for the table
+- A Stickers button for your phone's own stickers and Memoji
+- Teal, pink and plum cups
+
 ## 🥤 Cups
-- [x] Customizable cup colors (7 colors, in the Menu)
+- [x] Customizable cup colors (10 colors, in Settings)
 - [ ] More cup styles: leather dice cup, clear plastic, team colors… Cup colors live in `CUPS` in `src/ui/cups.js`, so a new color is one new entry there.
 - [x] Stickers on your cup: an emoji, a photo or a sticker from your phone
 - [ ] Your initials on your cup

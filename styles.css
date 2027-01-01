@@ -157,6 +157,7 @@ h1, h2, p { margin: 0; }
   background-image: radial-gradient(rgba(0,0,0,.35) 1px, transparent 1.2px);
   background-size: 5px 5px;
 }
+.dice-table .felt.pictured::after { content: none; }
 .dice-table .shadow {
   position: absolute; left: 0; top: 0; width: var(--die); height: var(--die); border-radius: 30%;
   background: radial-gradient(closest-side, rgba(0,0,0,.65), rgba(0,0,0,0)); filter: blur(3px);
@@ -436,6 +437,14 @@ div.row-btn.colors { display: block; padding: 10px 6px 8px; }
 .swatch-die i.off { visibility: hidden; }
 .swatch-cup { display: block; width: 32px; height: 36px; }
 .swatch-cup .cup-svg { width: 100%; height: 100%; }
+.swatch-table { display: block; width: 100%; height: 100%; border-radius: 9px; background: radial-gradient(120% 90% at 50% 20%, var(--felt-1), var(--felt-2)); box-shadow: inset 0 0 0 1.5px rgba(38, 34, 63, .25); }
+.swatches.pictures { grid-template-columns: repeat(4, 1fr); margin-top: 8px; }
+.swatches.pictures button { height: 64px; }
+.bg-sources { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+.bg-sources button { min-height: 46px; padding: 4px; border: 0; border-radius: 12px; background: var(--paper-2); font-weight: 800; font-size: .95rem; }
+.bg-sources button[aria-pressed="true"] { background: #fff; box-shadow: 0 0 0 3px var(--ink); }
+.my-photo { display: block; height: 96px; margin-top: 10px; border-radius: 12px; }
+.colors small:empty { display: none; }
 
 /* ------------------------------------------------------------ stickers on the cup (Settings) */
 .sheet-top { position: relative; display: grid; place-items: center; min-height: 44px; margin-bottom: 8px; }
@@ -460,7 +469,8 @@ div.row-btn.colors { display: block; padding: 10px 6px 8px; }
 .sticker-tools button:disabled { opacity: .4; cursor: default; }
 .sticker-tools .remove { color: #b3261a; }
 .sticker-note { min-height: 1.35em; margin: 6px 0; }
-.sticker-add { display: grid; grid-template-columns: 1.3fr 1fr; gap: 8px; }
+.sticker-add { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
+.sticker-frame { display: block; width: 100%; height: 54px; border: 0; background: transparent; }
 .photo-btn, .emoji-btn { min-height: 54px; font-size: clamp(.9rem, 4.4vw, 1.05rem); background: #fff; box-shadow: 0 0 0 1.5px var(--line) inset; }
 .sheet.stickers .note.left { margin: 6px 2px 12px; }
 /* The emoji picker, the same as Rattle's. */
@@ -581,6 +591,9 @@ div.row-btn.colors { display: block; padding: 10px 6px 8px; }
   background: radial-gradient(110% 90% at 50% 25%, var(--felt-1), var(--felt-2) 75%);
   box-shadow: inset 0 0 0 6px var(--wood-2), inset 0 0 0 9px var(--wood-1), inset 0 8px 20px rgba(0,0,0,.45), 0 12px 26px rgba(0,0,0,.4);
 }
+/* Over a picture, the totals sit on a dark disc so they read over any photo. */
+.hub.pictured { isolation: isolate; }
+.hub.pictured::before { content: ""; position: absolute; inset: 9px; z-index: -1; border-radius: 50%; background: rgba(15, 12, 35, .72); }
 .hub small { font-size: .95rem; font-weight: 800; color: #ffe08a; }
 .hub strong { font-size: clamp(2.4rem, 13vw, 3.4rem); font-weight: 900; line-height: 1; }
 .hub strong.win { font-size: 1.5rem; line-height: 1.15; margin: 4px 0; overflow-wrap: anywhere; }

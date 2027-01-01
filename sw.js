@@ -1,5 +1,5 @@
 // Offline cache. Bump CACHE whenever you change any file, so devices pick up the new version.
-const CACHE = 'liars-dice-v24';
+const CACHE = 'liars-dice-v25';
 const FILES = [
   './',
   'index.html',
@@ -9,7 +9,16 @@ const FILES = [
   'icons/icon-512.png',
   'icons/icon-maskable-512.png',
   'icons/apple-touch-icon.png',
+  'backgrounds/nature-beach.jpg',
+  'backgrounds/nature-forest.jpg',
+  'backgrounds/nature-lake.jpg',
+  'backgrounds/nature-mountains.jpg',
+  'backgrounds/space-aurora.jpg',
+  'backgrounds/space-earthrise.jpg',
+  'backgrounds/space-nebula.jpg',
+  'backgrounds/space-stars.jpg',
   'src/ui/app.js',
+  'src/ui/backgrounds.js',
   'src/ui/table.js',
   'src/ui/cups.js',
   'src/ui/cupshape.js',
