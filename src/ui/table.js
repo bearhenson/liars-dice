@@ -6,6 +6,7 @@
 
 import { simulateThrow, restingOrientation, qMatrix, qRotate, qSlerp, FACE_ROT, FACE_NORMAL } from './physics.js';
 import { cupHTML, paintCup } from './cups.js';
+import { dressTable } from './backgrounds.js';
 import { DICE } from './colors.js';
 import { playThud, playLift } from './sound.js';
 
@@ -38,7 +39,7 @@ export class DiceTable {
    * onLid(): the cup over the dice was tapped. onPeek(peeking): pressing and holding the cup.
    * onTap(): the uncovered table (the dice) was tapped, not flicked.
    */
-  constructor(el, { maxDice = 5, diceColor = 'white', cupColor = 'red', stickers, onHit = () => {}, onFlick = null, onTap = null, onLid = () => {}, onPeek = () => {} } = {}) {
+  constructor(el, { maxDice = 5, diceColor = 'white', cupColor = 'red', stickers, background = null, onHit = () => {}, onFlick = null, onTap = null, onLid = () => {}, onPeek = () => {} } = {}) {
     this.el = el;
     this.maxDice = maxDice;
     this.onHit = onHit;
@@ -62,7 +63,7 @@ export class DiceTable {
     this.probe = el.querySelector('.probe');
     this.shaker = el.querySelector('.shaker');
     this.lid = el.querySelector('.lid');
-    this.setColors({ dice: diceColor, cup: cupColor, stickers });
+    this.setColors({ dice: diceColor, cup: cupColor, stickers, background });
 
     // The cup over the dice: tap to lift it, press and hold to peek underneath.
     let holdTimer = null; let peeking = false; let downAt = 0;
@@ -123,14 +124,15 @@ export class DiceTable {
 
   destroy() { this.resizeObserver.disconnect(); window.removeEventListener('resize', this.onResize); cancelAnimationFrame(this.anim); }
 
-  // Dice and cup colors, and the cup's stickers (Settings). Dice colors are CSS variables the 3D dice read.
-  setColors({ dice = this.diceColor, cup = this.cupColor, stickers = this.stickers } = {}) {
+  // Dice and cup colors, the cup's stickers and the table's background (Settings). Dice colors are CSS variables the 3D dice read.
+  setColors({ dice = this.diceColor, cup = this.cupColor, stickers = this.stickers, background = this.background } = {}) {
     const d = DICE[dice] ?? DICE.white;
     this.el.style.setProperty('--die-body', d.body);
     this.el.style.setProperty('--die-pip', d.pip);
     this.el.style.setProperty('--die-edge', d.edge);
     this.el.dataset.pips = d.pip === '#ffffff' ? 'light' : 'dark';
     this.diceColor = dice;
+    if (background !== this.background) { this.background = background; dressTable(this.el.querySelector('.felt'), background); }
     if (cup !== this.cupColor || stickers !== this.stickers) {
       this.cupColor = cup; this.stickers = stickers;
       this.shaker.innerHTML = cupHTML('up', cup, stickers);

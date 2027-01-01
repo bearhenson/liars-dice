@@ -221,7 +221,7 @@ export function emojiPicture(emoji) {
 }
 
 // url: a blob: or data: picture already on this device. Resolves to null if it can't be read.
-async function picturePicture(url) {
+export async function picturePicture(url) {
   const img = new Image();
   img.src = url;
   try { await img.decode(); return finish(img, img.naturalWidth || PICTURE, img.naturalHeight || PICTURE); } catch { return null; }

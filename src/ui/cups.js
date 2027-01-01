@@ -50,6 +50,22 @@ export const CUPS = {
     shade: ['#3d0b66', '#6c1fb0', '#9a55e6', '#7426bd', '#430d70'],
     lip: '#7d33c8', lipLight: '#c9a0ff', base: '#5a1a96', ...dark,
   },
+  // The colors Rattle's cups have and the dice don't.
+  teal: {
+    name: 'Teal', swatch: '#11a896',
+    shade: ['#06584f', '#0fa392', '#3fd9c6', '#11a896', '#076157'],
+    lip: '#14b09e', lipLight: '#8ff0e3', base: '#0b8375', ...dark,
+  },
+  pink: {
+    name: 'Pink', swatch: '#e94784',
+    shade: ['#8f1c4c', '#e5427f', '#ff82b1', '#e94784', '#981f52'],
+    lip: '#f0548e', lipLight: '#ffb8d3', base: '#c02f68', ...dark,
+  },
+  plum: {
+    name: 'Plum', swatch: '#8e3b70',
+    shade: ['#3f1636', '#8e3b70', '#b0558c', '#7d3161', '#3f1636'],
+    lip: '#98437a', lipLight: '#dd93bf', base: '#672850', ...dark,
+  },
 };
 for (const c of Object.values(CUPS)) c.inside ??= WHITE_INSIDE;
 

@@ -1,6 +1,6 @@
 # Liar's Dice architecture
 
-How the game is put together, as of 23 December 2026. The README describes every feature and CLAUDE.md has the file map; this page is how the parts fit. Big choices and why we made them are in `docs/adr/`.
+How the game is put together, as of 31 December 2026. The README describes every feature and CLAUDE.md has the file map; this page is how the parts fit. Big choices and why we made them are in `docs/adr/`.
 
 ## The big picture
 
@@ -23,11 +23,15 @@ Each player's phone is their own dice and cup. There is no shared table, server 
 3. For a hold or a shake, the cup rattles until the finger lifts and the phone is still (`startShake` and `finishShake` in `app.js`). The dice were already picked and saved when it began, so closing the game mid-shake can't get a new roll.
 4. `physics.js` throws the dice so they tumble and land showing those values, inside the tray, without overlapping; `table.js` draws it and `sound.js` plays the clacks.
 5. Cover, or a tap on the dice, brings the cup down; a tap on the cup lifts it, and holding the cup or the Hold to peek button peeks. `table.js` works out how far the cup must rise to clear the dice (`--peek`).
-6. `app.js` saves the game and settings to `localStorage` (`liarsdice.game.v1`, `liarsdice.table.v1`, `liarsdice.settings.v1`, which also holds the players and names for the next game), so a reload picks up where you were. Cup stickers are saved on their own in `liarsdice.stickers.v1`, because pictures are big.
+6. `app.js` saves the game and settings to `localStorage` (`liarsdice.game.v1`, `liarsdice.table.v1`, `liarsdice.settings.v1`, which also holds the players and names for the next game), so a reload picks up where you were. Cup stickers and the table's background are saved on their own, in `liarsdice.stickers.v1` and `liarsdice.background.v1`, because pictures are big.
 
 ## Cup stickers
 
-`stickers.js` turns an emoji, a photo or a pasted picture into a small picture with a white edge, and works out where it goes on each cup (`placeSticker`): turned over with the cup, or the same way up on both. `cups.js` draws the cup as SVG and puts a canvas over it for the stickers (`cupHTML`, then `paintCup`), so the shaking cup and the cup over the dice both show them. The cup's shape, a slice of a cone, lives in `cupshape.js`: the drawing and the stickers both use it, so they curve the same way. `paintStickers` works out, for each dot of the canvas, which spot on the cup it is and which part of the sticker is there. It runs only when the cup or its stickers change, not while the cup moves. The Emoji button opens the picker in `emojipicker.js`, copied from Rattle: a native dialog with its own list of emoji, so it needs no keyboard and works offline. See `docs/adr/0005-stickers-stay-on-the-phone.md`.
+`stickers.js` turns an emoji, a photo or a pasted picture into a small picture with a white edge, and works out where it goes on each cup (`placeSticker`): turned over with the cup, or the same way up on both. `cups.js` draws the cup as SVG and puts a canvas over it for the stickers (`cupHTML`, then `paintCup`), so the shaking cup and the cup over the dice both show them. The cup's shape, a slice of a cone, lives in `cupshape.js`: the drawing and the stickers both use it, so they curve the same way. `paintStickers` works out, for each dot of the canvas, which spot on the cup it is and which part of the sticker is there. It runs only when the cup or its stickers change, not while the cup moves. The Emoji button opens the picker in `emojipicker.js`, copied from Rattle: a native dialog with its own list of emoji, so it needs no keyboard and works offline. The Stickers button is really a typing box in a small frame (`mountStickerBox` in `app.js`, also from Rattle), because a phone's own stickers can only come from its keyboard. See `docs/adr/0005-stickers-stay-on-the-phone.md`.
+
+## The table's background
+
+`backgrounds.js` holds the felt colors and the names of the pictures in `backgrounds/`, and shrinks a photo until it fits in storage. A background is one string: a felt, a picture's name, or the photo itself. `dressTable` puts it on the felt under the dice and on the middle of the table view, where a dark disc keeps the totals readable over a picture. See `docs/adr/0008-table-backgrounds.md`.
 
 ## A game on the table
 

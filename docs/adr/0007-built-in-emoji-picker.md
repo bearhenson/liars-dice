@@ -1,6 +1,6 @@
 # 0007. A built-in emoji picker for cup stickers
 
-Date: 2026-12-30 · Status: Accepted
+Date: 2026-12-30 · Status: Accepted. Keyboard stickers are back, see 0009.
 
 ## Context
 The sticker sheet had a text box that waited for the phone's emoji keyboard. Players had to tap the box, switch keyboards and find an emoji, and it worked differently on every device. A web page can't open the emoji keyboard itself. Rattle had the same problem and solved it with its own picker.

@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import { DICE, COLOR_ORDER, contrast } from '../src/ui/colors.js';
 import { CUPS } from '../src/ui/cups.js';
 
-test('there are seven colors for dice and for cups', () => {
+test('there are seven dice colors, and cups come in those and three more', () => {
   assert.deepEqual(COLOR_ORDER, ['red', 'blue', 'green', 'orange', 'black', 'white', 'purple']);
   COLOR_ORDER.forEach((c) => { assert.ok(DICE[c], `dice ${c}`); assert.ok(CUPS[c], `cup ${c}`); });
+  assert.deepEqual(Object.keys(CUPS), [...COLOR_ORDER, 'teal', 'pink', 'plum']);
 });
 
 test('pips are easy to read on every dice color', () => {

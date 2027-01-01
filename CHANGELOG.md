@@ -2,6 +2,13 @@
 
 Changes players can see, newest first, in the [Keep a Changelog](https://keepachangelog.com) style. The version names match `docs/ROADMAP.md`. When you ship a change players will notice, add it under a new version with the date.
 
+## 1.10: Your own table (2026-12-31)
+
+### Added
+- A background for your table, in Settings: dark red, dark green, black, dark blue or purple felt, the same as Rattle, or the classic green. Or a picture: choose My photo for your own, or pick from four Space and four Nature pictures. It works offline, and your photo stays on your phone.
+- Cup stickers: a Stickers button next to Emoji and Photo opens your phone's own keyboard, where your stickers and Memoji are. Tap one and it goes on the cup.
+- Three more cup colors, from Rattle: teal, pink and plum.
+
 ## 1.9: Easier emoji stickers (2026-12-30)
 
 ### Changed
