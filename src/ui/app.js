@@ -2,14 +2,14 @@
 // src/engine/game.js; the 3D table and cup live in table.js.
 
 import {
-  createGame, addDie, removeDie, setMaxDice, startGame, roll, setCovered, loseChallenge, undoLoseChallenge, newGame, restore,
+  createGame, addDie, removeDie, setMaxDice, startGame, roll, setCovered, loseChallenge, undoLoseChallenge, newGame, restore, setJoker,
   canAdd, canRemove, isOut, MAX_MAX_DICE, DEFAULT_DICE,
 } from '../engine/game.js';
 import {
   createTable, restoreTable, seatName, total, inPlay, round, counts, isOver, winner, starter,
   opponents, endRound, undoRound, canRoll, markRolled, unlockRoll, setFirst, setPlayers as setTablePlayers, movePlayer, seatAfterMove, MIN_PLAYERS, MAX_PLAYERS, DEFAULT_PLAYERS, MAX_NAME,
 } from '../engine/table.js';
-import { DiceTable } from './table.js';
+import { DiceTable, PIPS } from './table.js';
 import { DICE, COLOR_ORDER } from './colors.js';
 import { FELTS, PICTURES, backgroundKind, backgroundCSS, backgroundPhoto, dressTable } from './backgrounds.js';
 import { CUPS, cupSVG, cupHTML, paintCup } from './cups.js';
@@ -68,7 +68,7 @@ if (game.started && !tbl) {
   tbl = createTable({ players: DEFAULT_PLAYERS, dice: game.count + game.lost });
   for (let i = 0; i < game.lost; i++) tbl = endRound(tbl, 0, 1);
 }
-const ui = { busy: false, menu: false, view: 'dice', pick: null, ending: false, loser: null, askNew: false, askUnlock: false, unlocked: 0, peeking: false, shaking: false, namesOpen: false, shakeBlocked: false };
+const ui = { busy: false, menu: false, view: 'dice', pick: null, ending: false, loser: null, askNew: false, askUnlock: false, unlocked: 0, peeking: false, shaking: false, namesOpen: false, jokerOpen: false, shakeBlocked: false };
 let table = null;
 let returnTo = null; // what to focus when a sheet or the table closes
 
@@ -109,7 +109,27 @@ function skeleton() {
 
 function myDice() {
   const pips = Array.from({ length: game.maxDice }, (_, i) => `<i class="mini${i < game.count ? '' : ' gone'}"></i>`).join('');
-  return `<span class="pips" aria-hidden="true">${pips}</span><span><b>${game.count}</b> ${game.count === 1 ? 'die' : 'dice'}</span>`;
+  return `<span class="pips" aria-hidden="true">${pips}</span><span><b>${game.count}</b> ${game.count === 1 ? 'die' : 'dice'}</span>
+    ${game.joker ? `<span class="joker-badge" role="img" aria-label="${jokerText()}"><b>Joker</b>${jokerDie(game.joker)}</span>` : ''}`;
+}
+
+// The Joker's number as a little gold die with stars, the same as on the table.
+const jokerDie = (v) => `<span class="swatch-die joker" aria-hidden="true">${Array.from({ length: 9 }, (_, k) => `<i${PIPS[v].includes(k) ? '' : ' class="off"'}></i>`).join('')}</span>`;
+const jokerText = () => (game.joker ? `Joker: ${game.joker}s are wild` : 'No Joker');
+
+// Before the game: play with a Joker or not, and which number it is.
+function jokerPicker() {
+  const choice = (v, label, face) => `<button role="radio" aria-checked="${game.joker === v}" aria-label="${label}" data-action="joker" data-v="${v}">${face}</button>`;
+  return `
+      <details class="who-row"${ui.jokerOpen ? ' open' : ''}>
+        <summary class="ghost" data-action="togglejoker"><span>🃏 Joker<small>${game.joker ? `${game.joker}s are wild all game` : 'Off. Tap to pick a wild number'}</small></span></summary>
+        <section class="panel">
+          <div class="swatches joker-pick" role="radiogroup" aria-label="Joker">
+            ${choice(0, 'No Joker', 'No Joker')}${[1, 2, 3, 4, 5, 6].map((v) => choice(v, `${v}s are wild`, jokerDie(v))).join('')}
+          </div>
+          <p class="note">The Joker counts as any number, for the whole game. Everyone picks the same one on their phone.</p>
+        </section>
+      </details>`;
 }
 
 function hint() {
@@ -147,7 +167,7 @@ function side() {
         </div>
         <p class="note">Including you: <b>${settings.players * game.count} dice</b> on the table.</p>
       </section>
-      <button class="cta start" data-action="start" ${ui.busy ? 'disabled' : ''}>Start game 🎲</button>
+      <button class="cta start" data-action="start" ${ui.busy ? 'disabled' : ''}>Start game 🎲</button>${jokerPicker()}
       <details class="who-row"${ui.namesOpen ? ' open' : ''}>
         <summary class="ghost" data-action="togglenames"><span>Names and who starts<small>${namesLine()}</small></span></summary>
         <section class="panel">
@@ -327,7 +347,7 @@ function tableView() {
       <div class="below">
         ${picked ? whoWon(ui.pick, `${iOr(ui.pick)} lost round ${round(tbl)}. Who won?`) : ''}
         ${!picked && !over ? `<p class="t-hint"><b>${startsText(first)}</b>, then clockwise.
-          End of a round? Tap whoever lost a die. Every phone should say Round ${round(tbl)}, ${inPlay(tbl)} dice.</p>` : ''}
+          End of a round? Tap whoever lost a die. Every phone should say Round ${round(tbl)}, ${inPlay(tbl)} dice${game.joker ? `, Joker ${game.joker}` : ''}.</p>` : ''}
         ${over ? '<button class="cta" data-action="playagain">Play again</button>' : ''}
         ${tbl.lost.length ? `<div class="history">
           <div class="log" role="group" aria-label="Who lost each round">${tbl.lost.map((s, k) => `<span>R${k + 1} ${name(s)}</span>`).join('')}</div>
@@ -355,6 +375,7 @@ function render() {
     app.innerHTML = skeleton();
     table = new DiceTable(document.getElementById('table'), {
       maxDice: game.maxDice,
+      joker: game.joker,
       diceColor: settings.diceColor,
       cupColor: settings.cupColor,
       stickers,
@@ -510,6 +531,7 @@ function drawLayer() {
           <p>Everyone starts with the same number of dice. Each round, everyone rolls and covers their dice with their cup. Peek at your own, but don't let anyone else see.</p>
           <p>Take turns bidding on how many dice <b>around the whole table</b> show a number, like "three twos". Each bid must raise the count, the number, or both: after "three twos" you could say "three fives" or "four ones".</p>
           <p>Don't believe the last bid? Call it! Everyone lifts their cup. If there are at least that many, the caller loses a die. If not, the bidder does. The loser starts the next round, and play goes clockwise.</p>
+          <p><b>Joker</b> (if you like): before the game, everyone picks the same number on their phone. It's wild until the game is over, so it counts as any number: if 4 is the Joker, "three fives" counts every five and every four. Your Jokers turn gold, with stars.</p>
           <p>Lose all your dice and you're out: you can't roll, and the next player clockwise starts instead. You can keep track of the table until the end. The last player with dice wins.</p>
           <p><b>The table</b> (tap the Round strip) keeps track of everyone's dice. Before the game, set the players and, if you like, their names going clockwise from your left. At the end of each round, tap whoever lost and then who won. Every phone keeps its own count, so call out the round and the dice left now and then to check they match.</p>
         </div>
@@ -539,7 +561,7 @@ function callRound() {
   if (isOver(tbl)) return celebrate();
   const s = starter(tbl);
   const mine = iOr(s) === 'I';
-  return showCall(`<small>Round ${round(tbl)}</small> <strong>${mine ? 'I start' : name(s)}</strong>${mine ? '' : ' <span>starts</span>'}`, CALL_MS);
+  return showCall(`<small>Round ${round(tbl)}</small> <strong>${mine ? 'I start' : name(s)}</strong>${mine ? '' : ' <span>starts</span>'}${game.joker ? `<div class="call-joker">${jokerDie(game.joker)} ${jokerText()}</div>` : ''}`, CALL_MS);
 }
 // The last round: the winner's name instead, with dice confetti and a cheer.
 function celebrate() {
@@ -650,11 +672,9 @@ const actions = {
   },
   // Not while your dice are moving: starting over then would leave the game stuck as busy.
   playagain: () => { if (!ui.busy && !table.busy) actions.newgame(); },
-  togglenames: (el) => {
-    const row = el.parentElement;
-    ui.namesOpen = !row.open;
-    if (ui.namesOpen) requestAnimationFrame(() => row.scrollIntoView({ block: 'nearest', behavior: settings.calm ? 'auto' : 'smooth' }));
-  },
+  togglenames: (el) => toggleRow(el, 'namesOpen'),
+  togglejoker: (el) => toggleRow(el, 'jokerOpen'),
+  joker: (el) => { setGame(setJoker(game, Number(el.dataset.v))); table.setJoker(game.joker); playTap(); update(); },
   toggleedit: (el) => { ui.editOpen = !el.parentElement.open; el.closest('.tview').classList.toggle('editing', ui.editOpen); },
   first: (el) => {
     const i = Number(el.dataset.first);
@@ -735,6 +755,13 @@ const actions = {
     render();
   },
 };
+
+// The folded rows under Start game.
+function toggleRow(el, key) {
+  const row = el.parentElement;
+  ui[key] = !row.open;
+  if (ui[key]) requestAnimationFrame(() => row.scrollIntoView({ block: 'nearest', behavior: settings.calm ? 'auto' : 'smooth' }));
+}
 
 function rememberCount() {
   settings.maxDice = game.maxDice; saveSettings();
@@ -1176,7 +1203,7 @@ document.addEventListener('input', (e) => {
   settings.names[seat] = v;
   saveSettings();
   for (const chip of document.querySelectorAll(`[data-first="${seat}"]`)) chip.textContent = v.trim() || (seat === 0 ? 'Me' : `Player ${seat + 1}`);
-  const line = app.querySelector('.who-row small');
+  const line = app.querySelector('[data-action=togglenames] small');
   if (line) line.innerHTML = namesLine();
   if (game.started && tbl && seat < tbl.players) {
     // Rename on the table too, without redrawing the form you're typing in.
