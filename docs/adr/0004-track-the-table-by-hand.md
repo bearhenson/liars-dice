@@ -1,6 +1,6 @@
 # 0004. Each phone tracks the whole table by hand
 
-Date: 2026-12-18 · Status: Accepted
+Date: 2026-12-18 · Status: Accepted (who starts the next round: replaced by 0010)
 
 ## Context
 Players want to know how many dice are still in play around the table, and who has how many, to judge bids. Each phone only knows its own dice (0001), and there is no server to share the count.

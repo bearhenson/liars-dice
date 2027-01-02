@@ -54,6 +54,9 @@
 - A Stickers button for your phone's own stickers and Memoji
 - Teal, pink and plum cups
 
+## ✅ Version 1.11: The loser starts (done)
+- Whoever loses a round starts the next one, or the next player clockwise if they're out
+
 ## 🥤 Cups
 - [x] Customizable cup colors (10 colors, in Settings)
 - [ ] More cup styles: leather dice cup, clear plastic, team colors… Cup colors live in `CUPS` in `src/ui/cups.js`, so a new color is one new entry there.

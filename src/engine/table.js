@@ -6,8 +6,8 @@
 //
 // Every round ends with exactly one die lost, so the round number is always the dice lost
 // plus one. The challenge is always between two players sitting next to each other (the
-// bidder and the next player round, skipping anyone who is out), and the winner starts the
-// next round.
+// bidder and the next player round, skipping anyone who is out). The loser starts the next
+// round, or if that was their last die, the next player clockwise who still has dice.
 
 export const MIN_PLAYERS = 2;
 export const MAX_PLAYERS = 10;
@@ -42,8 +42,14 @@ export const playersLeft = (t) => counts(t).filter((c) => c > 0).length;
 export const isOver = (t) => playersLeft(t) <= 1;
 export const winner = (t) => (isOver(t) ? counts(t).findIndex((c) => c > 0) : -1);
 
-// Who starts this round: the winner of the last one, or in round 1 the player picked before the game.
-export const starter = (t) => (isOver(t) ? -1 : t.won.length ? t.won[t.won.length - 1] : t.first ?? 0);
+// Who starts this round: the loser of the last one (if they're out, the next player clockwise),
+// or in round 1 the player picked before the game.
+export function starter(t) {
+  if (isOver(t)) return -1;
+  if (!t.lost.length) return t.first ?? 0;
+  const loser = t.lost[t.lost.length - 1];
+  return counts(t)[loser] > 0 ? loser : nextIn(t, loser, 1);
+}
 
 // Change who starts round 1. Only before the first die is lost.
 export const setFirst = (t, seat) => (t.lost.length || !(seat >= 0 && seat < t.players) ? t : { ...t, first: seat });
@@ -65,7 +71,7 @@ export function opponents(t, seat) {
   return [...new Set([nextIn(t, seat, 1), nextIn(t, seat, -1)])].filter((j) => j >= 0 && j !== seat);
 }
 
-// The end of a round: the loser puts a die in and the winner starts the next round.
+// The end of a round: the loser puts a die in. `won` is who they lost to.
 export function endRound(t, loser, won) {
   if (!opponents(t, loser).includes(won)) return t;
   return { ...t, lost: [...t.lost, loser], won: [...t.won, won] };

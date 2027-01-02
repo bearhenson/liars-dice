@@ -7,12 +7,13 @@ Short notes on the big choices in Liar's Dice: what we decided, why, and what it
 | 0001 | `0001-one-phone-per-player.md`: each phone is one player's dice and cup; bidding is out loud | Accepted |
 | 0002 | `0002-copy-from-pass-and-roll.md`: copy Pass & Roll's dice, physics and sounds instead of sharing code | Accepted |
 | 0003 | `0003-offline-no-build-pure-engine.md`: offline first, no build step, a pure engine | Accepted |
-| 0004 | `0004-track-the-table-by-hand.md`: each phone tracks the whole table by hand; one die per round, the winner starts, play goes clockwise | Accepted |
+| 0004 | `0004-track-the-table-by-hand.md`: each phone tracks the whole table by hand; one die per round, play goes clockwise | Accepted; who starts replaced by 0010 |
 | 0005 | `0005-stickers-stay-on-the-phone.md`: cup stickers are small pictures saved on the phone, never uploaded | Accepted |
 | 0006 | `0006-unlock-an-accidental-roll.md`: an accidental roll can be unlocked, after a warning that it's only for mistakes | Accepted |
 | 0007 | `0007-built-in-emoji-picker.md`: pick emoji stickers from a list inside the game, copied from Rattle, instead of the phone's emoji keyboard | Accepted |
 | 0008 | `0008-table-backgrounds.md`: table pictures come with the game, and your own photo stays on the phone | Accepted |
 | 0009 | `0009-stickers-from-the-keyboard.md`: a Stickers button brings back the phone's own stickers, beside the emoji picker | Accepted |
+| 0010 | `0010-loser-starts-next-round.md`: the loser starts the next round, or the next player clockwise if they're out | Accepted |
 
 ## Writing a new one
 

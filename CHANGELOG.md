@@ -2,6 +2,12 @@
 
 Changes players can see, newest first, in the [Keep a Changelog](https://keepachangelog.com) style. The version names match `docs/ROADMAP.md`. When you ship a change players will notice, add it under a new version with the date.
 
+## 1.11: The loser starts (2027-01-01)
+
+### Changed
+- Whoever loses a round starts the next one. If that was their last die, they're out and the next player clockwise starts. It used to be the winner.
+- When you're out of dice, the dice screen reminds you to keep tapping Round over for the others until someone wins.
+
 ## 1.10: Your own table (2026-12-31)
 
 ### Added

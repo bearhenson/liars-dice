@@ -171,7 +171,7 @@ function side() {
       <section class="panel out">
         <div class="big">🫗</div>
         <h2>You're out of dice!</h2>
-        <p>Good game. Stick around and watch the others bluff.</p>
+        <p>Good game. Keep tapping Round over for the others until someone wins.</p>
       </section>
       ${ui.ending ? roundOver() : `
       <button class="cta" data-action="roundover">Round over</button>
@@ -259,7 +259,7 @@ function namesEditor(n, names) {
     }).join('')}</div>`;
 }
 
-// Who starts round 1: picked before the game (after that, the winner of each round starts).
+// Who starts round 1: picked before the game (after that, the loser of each round starts).
 function whoStarts(n, names, first) {
   const label = (i) => esc(names[i]?.trim() || (i === 0 ? 'Me' : `Player ${i + 1}`));
   return `
@@ -509,8 +509,8 @@ function drawLayer() {
         <div class="rules-body">
           <p>Everyone starts with the same number of dice. Each round, everyone rolls and covers their dice with their cup. Peek at your own, but don't let anyone else see.</p>
           <p>Take turns bidding on how many dice <b>around the whole table</b> show a number, like "three twos". Each bid must raise the count, the number, or both: after "three twos" you could say "three fives" or "four ones".</p>
-          <p>Don't believe the last bid? Call it! Everyone lifts their cup. If there are at least that many, the caller loses a die. If not, the bidder does. The winner starts the next round, and play goes clockwise.</p>
-          <p>Lose all your dice and you're out. The last player with dice wins.</p>
+          <p>Don't believe the last bid? Call it! Everyone lifts their cup. If there are at least that many, the caller loses a die. If not, the bidder does. The loser starts the next round, and play goes clockwise.</p>
+          <p>Lose all your dice and you're out: you can't roll, and the next player clockwise starts instead. You can keep track of the table until the end. The last player with dice wins.</p>
           <p><b>The table</b> (tap the Round strip) keeps track of everyone's dice. Before the game, set the players and, if you like, their names going clockwise from your left. At the end of each round, tap whoever lost and then who won. Every phone keeps its own count, so call out the round and the dice left now and then to check they match.</p>
         </div>
       </details>
@@ -614,7 +614,7 @@ const actions = {
   cancelwon: () => {
     clearConfirm(); ui.pick = null; playTap(); update(); renderMenu();
   },
-  // The end of a round: data-loser lost a die to data-won, who starts the next round.
+  // The end of a round: data-loser lost a die to data-won.
   won: (el) => {
     const loser = Number(el.dataset.loser), w = Number(el.dataset.won);
     if (loser === 0 && (ui.busy || table.busy)) return; // your own dice are still moving
