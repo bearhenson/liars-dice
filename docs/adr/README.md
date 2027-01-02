@@ -14,6 +14,7 @@ Short notes on the big choices in Liar's Dice: what we decided, why, and what it
 | 0008 | `0008-table-backgrounds.md`: table pictures come with the game, and your own photo stays on the phone | Accepted |
 | 0009 | `0009-stickers-from-the-keyboard.md`: a Stickers button brings back the phone's own stickers, beside the emoji picker | Accepted |
 | 0010 | `0010-loser-starts-next-round.md`: the loser starts the next round, or the next player clockwise if they're out | Accepted |
+| 0011 | `0011-a-joker-for-the-whole-game.md`: an optional Joker number, picked before the game, is wild until the game is over | Accepted |
 
 ## Writing a new one
 
