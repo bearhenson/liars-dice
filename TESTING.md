@@ -16,7 +16,7 @@ Run `npm test` (Node 18 or later, nothing to install). It uses Node's built-in t
 | `tests/stickers.test.js` | Cup stickers: they turn over with the cup or stay right side up, never leave the cup, whole emoji are found, damaged saves lose only the bad ones |
 | `tests/backgrounds.test.js` | The table's background: only felts, the game's pictures or a saved photo are used, every picture works offline and is credited, and the totals read on every felt |
 | `tests/emoji-picker.test.js` | The emoji picker: over 500 named emoji, search across categories, one tap adds one emoji, closing returns focus, and no keyboard until you search |
-| `tests/look.test.js` | Small text and the keyboard focus ring stand out enough from what's behind them, and every script is saved for playing offline |
+| `tests/look.test.js` | Small text and the keyboard focus ring stand out enough from what's behind them, every letter grows with Text size, and every script is saved for playing offline |
 
 GitHub runs `npm test` on every pull request (the **Tests** check, `.github/workflows/tests.yml`). Don't merge while it's red.
 

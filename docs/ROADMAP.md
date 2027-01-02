@@ -57,6 +57,9 @@
 ## ✅ Version 1.11: The loser starts (done)
 - Whoever loses a round starts the next one, or the next player clockwise if they're out
 
+## ✅ Version 1.12: Bigger text (done)
+- A Text size setting: Normal, Large or Largest
+
 ## 🥤 Cups
 - [x] Customizable cup colors (10 colors, in Settings)
 - [ ] More cup styles: leather dice cup, clear plastic, team colors… Cup colors live in `CUPS` in `src/ui/cups.js`, so a new color is one new entry there.
