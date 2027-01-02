@@ -8,11 +8,11 @@ Run `npm test` (Node 18 or later, nothing to install). It uses Node's built-in t
 
 | File | What it checks |
 | --- | --- |
-| `tests/game.test.js` | The dice count rules: start at the max, up and down only before the game starts, only down after, one die per lost challenge, out at zero; rolls give 1 to 6; Max dice stays between 1 and 10; saves come back and broken saves are repaired; the Joker is off unless picked and can't change during a game |
+| `tests/game.test.js` | The dice count rules: start at the max, up and down only before the game starts, only down after, one die per lost challenge, out at zero; rolls give 1 to 6; Max dice stays between 1 and 10; saves come back and broken saves are repaired; the wild number is off unless picked and can't change during a game |
 | `tests/table.test.js` | The table: everyone starts the same, 2 to 10 players, names clockwise with blanks as Player N and you as Me, one die per round so round = lost + 1, you only lose to a neighbour still in, who starts round 1, the loser starts next (or the next player clockwise if they're out), last with dice wins, one roll per round, unlocking an accidental roll, undo, saves repaired, undoing your own lost die |
 | `tests/physics.test.js` | Thrown dice land showing the rolled values, inside the tray, without overlapping, up to 10 dice, on a phone's tray and a Mac's |
 | `tests/shake.test.js` | Shake to roll: Off never starts, one bump doesn't roll, Light reacts sooner than Hard, rattle while shaking, pour after stopping, no time limit, a pause between rolls, harder shakes throw harder. Holding Roll: a tap isn't a hold, and a hold shakes until you let go |
-| `tests/colors.test.js` | Seven dice colors, ten cup colors, and pips with at least 4.5:1 contrast on every dice color and the gold Joker |
+| `tests/colors.test.js` | Seven dice colors, ten cup colors, and pips with at least 4.5:1 contrast on every dice color and the gold wild dice |
 | `tests/stickers.test.js` | Cup stickers: they turn over with the cup or stay right side up, never leave the cup, whole emoji are found, damaged saves lose only the bad ones |
 | `tests/backgrounds.test.js` | The table's background: only felts, the game's pictures or a saved photo are used, every picture works offline and is credited, and the totals read on every felt |
 | `tests/emoji-picker.test.js` | The emoji picker: over 500 named emoji, search across categories, one tap adds one emoji, closing returns focus, and no keyboard until you search |

@@ -12,8 +12,8 @@ export const DICE = {
   purple: { name: 'Purple', body: '#6f35bd', pip: '#ffffff', edge: '#4a2183' },
 };
 
-// Dice showing the Joker's number turn this color, whatever color the rest are, with stars for pips.
-export const JOKER = { body: '#ffc83d', pip: '#26223f', edge: '#a87400' };
+// Dice showing the wild number turn this color, whatever color the rest are, with stars for pips.
+export const WILD = { body: '#ffc83d', pip: '#26223f', edge: '#a87400' };
 
 export const COLOR_ORDER = ['red', 'blue', 'green', 'orange', 'black', 'white', 'purple'];
 

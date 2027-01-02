@@ -25,9 +25,9 @@ Each player's phone is their own dice and cup. There is no shared table, server 
 5. Cover, or a tap on the dice, brings the cup down; a tap on the cup lifts it, and holding the cup or the Hold to peek button peeks. `table.js` works out how far the cup must rise to clear the dice (`--peek`).
 6. `app.js` saves the game and settings to `localStorage` (`liarsdice.game.v1`, `liarsdice.table.v1`, `liarsdice.settings.v1`, which also holds the players and names for the next game), so a reload picks up where you were. Cup stickers and the table's background are saved on their own, in `liarsdice.stickers.v1` and `liarsdice.background.v1`, because pictures are big.
 
-## The Joker
+## The wild number
 
-The Joker's number is part of your dice (`joker` in `game.js`, 0 for none), so it's saved with them and a new game keeps it. `setJoker` only works before the game starts. `markJokers` in `table.js` turns dice showing that number gold, and takes the gold off while they tumble. The number is only shown, never used in a rule, because bidding is out loud. See `docs/adr/0011-a-joker-for-the-whole-game.md`.
+The wild number is part of your dice (`wild` in `game.js`, 0 for none), so it's saved with them and a new game keeps it. Version 1.13 called it the Joker, so `restore` still reads a saved `joker`. `setWild` only works before the game starts. `markWild` in `table.js` turns dice showing that number gold, and takes the gold off while they tumble. The number is only shown, never used in a rule, because bidding is out loud. See `docs/adr/0011-a-joker-for-the-whole-game.md`.
 
 ## Cup stickers
 
