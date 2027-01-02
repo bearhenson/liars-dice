@@ -33,16 +33,28 @@ test('names go clockwise from your left; blanks become Player N, and you are Me 
   assert.equal(seatName(t, 3).length, 12);
 });
 
-test('each round takes exactly one die: round = dice lost + 1, and the winner starts next', () => {
+test('each round takes exactly one die: round = dice lost + 1, and the loser starts next', () => {
   let t = createTable({ players: 4, dice: 3 });
   t = endRound(t, 2, 1);
   assert.equal(round(t), 2);
   assert.equal(inPlay(t), 11);
   assert.deepEqual(counts(t), [3, 3, 2, 3]);
-  assert.equal(starter(t), 1);
+  assert.equal(starter(t), 2);
   t = endRound(t, 0, 3);
   assert.equal(round(t), 3);
-  assert.equal(starter(t), 3);
+  assert.equal(starter(t), 0);
+});
+
+test('a loser who is out does not start: the next player clockwise who still has dice does', () => {
+  let t = createTable({ players: 4, dice: 1 });
+  t = endRound(t, 2, 1);
+  assert.equal(starter(t), 3, 'clockwise from the loser, whoever won');
+  t = endRound(t, 3, 1);
+  assert.equal(starter(t), 0, 'round the circle, back to you');
+  assert.equal(starter(undoRound(t)), 3, 'undo brings the last starter back');
+  let u = endRound(createTable({ players: 4, dice: 1 }), 2, 1);
+  u = endRound(u, 1, 0);
+  assert.equal(starter(u), 3, 'skips the seat that was already out');
 });
 
 test('you can only lose to the player next to you on either side', () => {
@@ -79,7 +91,7 @@ test('undo takes back the last round', () => {
   t = endRound(t, 2, 0);
   t = undoRound(t);
   assert.deepEqual(t.lost, [1]);
-  assert.equal(starter(t), 2);
+  assert.equal(starter(t), 1);
   assert.equal(undoRound(undoRound(t)).lost.length, 0);
 });
 
@@ -148,15 +160,15 @@ test('no rolling once the game is over', () => {
   assert.equal(canRoll(t), false);
 });
 
-test('pick who starts round 1; after that the winner starts', () => {
+test('pick who starts round 1; after that the loser starts', () => {
   let t = createTable({ players: 4, first: 2 });
   assert.equal(starter(t), 2);
   t = setFirst(t, 3);
   assert.equal(starter(t), 3);
   assert.equal(setFirst(t, 9), t, 'no such seat');
   assert.equal(createTable({ players: 3, first: 7 }).first, 0, 'out of range falls back to you');
-  t = endRound(t, 0, 1);
-  assert.equal(starter(t), 1, 'the winner starts round 2');
+  t = endRound(t, 1, 0);
+  assert.equal(starter(t), 1, 'the loser starts round 2');
   assert.equal(setFirst(t, 2), t, 'locked once a die is lost');
   t = undoRound(t);
   assert.equal(starter(t), 3, 'undo goes back to the first starter');
@@ -183,7 +195,7 @@ test('moving a player to another seat takes their name, dice, rounds and turn wi
   const m = movePlayer(t, 1, 4);
   assert.deepEqual(m.names, ['', 'Chris', 'Sam', 'Alex', 'Jo']);
   assert.deepEqual(counts(m), [3, 3, 3, 3, 2]);
-  assert.equal(seatName(m, starter(m)), 'Chris', 'Chris won, so Chris still starts');
+  assert.equal(seatName(m, starter(m)), 'Jo', 'Jo lost, so Jo still starts');
   assert.equal(canRoll(m), canRoll(t));
   assert.equal(m.first, 4);
   assert.deepEqual(movePlayer(m, 4, 1), t, 'and back again');
