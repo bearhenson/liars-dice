@@ -7,7 +7,7 @@
 import { simulateThrow, restingOrientation, qMatrix, qRotate, qSlerp, FACE_ROT, FACE_NORMAL } from './physics.js';
 import { cupHTML, paintCup } from './cups.js';
 import { dressTable } from './backgrounds.js';
-import { DICE, JOKER } from './colors.js';
+import { DICE, WILD } from './colors.js';
 import { playThud, playLift } from './sound.js';
 
 export const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
@@ -39,10 +39,10 @@ export class DiceTable {
    * onLid(): the cup over the dice was tapped. onPeek(peeking): pressing and holding the cup.
    * onTap(): the uncovered table (the dice) was tapped, not flicked.
    */
-  constructor(el, { maxDice = 5, joker = 0, diceColor = 'white', cupColor = 'red', stickers, background = null, onHit = () => {}, onFlick = null, onTap = null, onLid = () => {}, onPeek = () => {} } = {}) {
+  constructor(el, { maxDice = 5, wild = 0, diceColor = 'white', cupColor = 'red', stickers, background = null, onHit = () => {}, onFlick = null, onTap = null, onLid = () => {}, onPeek = () => {} } = {}) {
     this.el = el;
     this.maxDice = maxDice;
-    this.joker = joker;
+    this.wild = wild;
     this.onHit = onHit;
     this.onFlick = onFlick;
     this.busy = false;
@@ -64,7 +64,7 @@ export class DiceTable {
     this.probe = el.querySelector('.probe');
     this.shaker = el.querySelector('.shaker');
     this.lid = el.querySelector('.lid');
-    for (const k of ['body', 'pip', 'edge']) el.style.setProperty(`--joker-${k}`, JOKER[k]);
+    for (const k of ['body', 'pip', 'edge']) el.style.setProperty(`--wild-${k}`, WILD[k]);
     this.setColors({ dice: diceColor, cup: cupColor, stickers, background });
 
     // The cup over the dice: tap to lift it, press and hold to peek underneath.
@@ -145,15 +145,15 @@ export class DiceTable {
 
   setMaxDice(n) { if (n !== this.maxDice) { this.maxDice = n; this.layout(); } }
 
-  // Which number is the Joker (0 for none).
-  setJoker(n) { this.joker = n; this.markJokers(); }
+  // Which number is wild (0 for none).
+  setWild(n) { this.wild = n; this.markWild(); }
 
-  // Dice at rest showing the Joker's number turn gold. Never while they tumble, which would give the roll away.
-  markJokers(on = true) {
+  // Dice at rest showing the wild number turn gold. Never while they tumble, which would give the roll away.
+  markWild(on = true) {
     this.dice.forEach((d, i) => {
-      const joker = on && d.value === this.joker;
-      this.dieEls[i].classList.toggle('joker', joker);
-      this.shadowEls[i].classList.toggle('joker', joker);
+      const wild = on && d.value === this.wild;
+      this.dieEls[i].classList.toggle('wild', wild);
+      this.shadowEls[i].classList.toggle('wild', wild);
     });
   }
 
@@ -207,7 +207,7 @@ export class DiceTable {
     this.dieEls = [...this.layer.querySelectorAll('.die3d')];
     this.shadowEls = [...this.layer.querySelectorAll('.shadow')];
     this.dieEls.forEach((_, i) => this.placeFaces(i));
-    this.markJokers();
+    this.markWild();
     this.layout();
   }
 
@@ -266,7 +266,7 @@ export class DiceTable {
     this.el.classList.remove('cup-on', 'cup-shake', 'cup-toss');
     if (values.length !== this.dice.length) this.build(values.length);
     values.forEach((v, i) => { const d = this.dice[i]; d.value = v; d.z = 0; d.q = restingOrientation(v, d.yaw ?? 0); });
-    this.markJokers();
+    this.markWild();
     this.covered = covered && values.length > 0;
     if (this.covered) this.dice.forEach((d, i) => Object.assign(d, this.clusterSpot(i)));
     this.el.classList.toggle('covered', this.covered);
@@ -293,7 +293,7 @@ export class DiceTable {
       d.q = restingOrientation(d.value, d.yaw);
       d.z = this.size * 2.5;
     }
-    this.markJokers();
+    this.markWild();
     this.draw();
     await this.tween(this.dice.map((d, i) => (i >= before ? { x: d.x, y: d.y, z: 0, q: d.q } : null)), 300);
     this.onHit(0.4);
@@ -352,7 +352,7 @@ export class DiceTable {
     if (values.length !== this.dice.length) this.build(values.length);
     if (!values.length) return;
     this.busy = true;
-    this.markJokers(false);
+    this.markWild(false);
     if (this.covered) await this.uncover(true);
     this.busy = true;
     this.dice.forEach((d, i) => { d.value = values[i]; });
@@ -394,7 +394,7 @@ export class DiceTable {
     cancelAnimationFrame(this.anim);
     this.busy = true;
     this.shaking = true;
-    this.markJokers(false);
+    this.markWild(false);
     this.shakeReady = (async () => {
       if (this.covered) await this.uncover(true);
       this.busy = true;
@@ -448,7 +448,7 @@ export class DiceTable {
     const reveal = () => this.layer.classList.remove('in-cup');
     const finish = () => {
       this.dice.forEach((d) => { d.yaw = yawOf(d.q); d.z = 0; });
-      this.markJokers();
+      this.markWild();
       this.draw();
       this.busy = false;
     };

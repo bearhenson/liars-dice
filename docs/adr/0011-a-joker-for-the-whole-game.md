@@ -2,6 +2,8 @@
 
 Date: 2027-01-01 · Status: Accepted
 
+**Renamed 2027-01-01:** the game now calls it the wild number, as in "3s are wild", because that's the usual term for dice. The decision is the same.
+
 ## Context
 After the first family play test, Scott asked for the way of playing where one number is wild for the whole game, not for one roll. It should be clear on the screen which number it is, and which of your dice are Jokers.
 

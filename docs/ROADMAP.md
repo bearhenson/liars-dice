@@ -63,6 +63,9 @@
 ## ✅ Version 1.13: The Joker (done)
 - Pick a number before the game that's wild until the game is over; your Jokers turn gold, with stars
 
+## ✅ Version 1.14: Wild (done)
+- The Joker is now called the wild number, as in "3s are wild"
+
 ## 🥤 Cups
 - [x] Customizable cup colors (10 colors, in Settings)
 - [ ] More cup styles: leather dice cup, clear plastic, team colors… Cup colors live in `CUPS` in `src/ui/cups.js`, so a new color is one new entry there.
@@ -74,7 +77,7 @@
 - [x] Undo a lost die (in case of a mis-tap): Undo on the table
 - [ ] Bring back flick to roll as a setting (turned off in 1.5: too easy to do by accident)
 - [ ] Bid helper: show the current bid ("three twos") and what the next bid could be
-- [x] Wild numbers: pick a Joker, 1 to 6, before the game
+- [x] Wild number: pick one, 1 to 6, before the game
 - [ ] Odds helper: how likely a bid is, given your own dice
 - [x] Different dice colors (7 colors, in the Menu)
 

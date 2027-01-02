@@ -2,6 +2,11 @@
 
 Changes players can see, newest first, in the [Keep a Changelog](https://keepachangelog.com) style. The version names match `docs/ROADMAP.md`. When you ship a change players will notice, add it under a new version with the date.
 
+## 1.14: Wild (2027-01-01)
+
+### Changed
+- The Joker is now called the wild number, and the screen says it in words, such as "3s are wild". The gold dice with stars stay the same, and a number you already picked is kept.
+
 ## 1.13: The Joker (2027-01-01)
 
 ### Added

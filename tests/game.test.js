@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   createGame, addDie, removeDie, setMaxDice, startGame, roll, setCovered, loseChallenge, newGame, restore,
-  canAdd, canRemove, isOut, MAX_MAX_DICE, setJoker, undoLoseChallenge,
+  canAdd, canRemove, isOut, MAX_MAX_DICE, setWild, undoLoseChallenge,
 } from '../src/engine/game.js';
 
 const seeded = (seed) => () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
@@ -89,18 +89,19 @@ test('a saved game comes back as it was, and a broken save is repaired', () => {
   assert.equal(restore({ started: true, count: 0, covered: true }).covered, false);
 });
 
-test('the Joker is off unless picked, and stays wild for the whole game', () => {
+test('the wild number is off unless picked, and stays wild for the whole game', () => {
   let g = createGame({ count: 5 });
-  assert.equal(g.joker, 0);
-  g = setJoker(g, 4); assert.equal(g.joker, 4);
-  assert.equal(setJoker(g, 7).joker, 0);
+  assert.equal(g.wild, 0);
+  g = setWild(g, 4); assert.equal(g.wild, 4);
+  assert.equal(setWild(g, 7).wild, 0);
   g = startGame(g);
-  assert.equal(setJoker(g, 2).joker, 4); // can't change once the game starts
+  assert.equal(setWild(g, 2).wild, 4); // can't change once the game starts
   g = undoLoseChallenge(loseChallenge(roll(g)));
-  assert.equal(g.joker, 4);
-  assert.equal(restore(JSON.parse(JSON.stringify(g))).joker, 4);
-  assert.equal(newGame(g).joker, 4); // kept for the next game, like the dice count
-  assert.equal(setJoker(newGame(g), 0).joker, 0);
-  assert.equal(restore({ joker: '4' }).joker, 0);
-  assert.equal(restore({ started: true, count: 3 }).joker, 0); // a save from before the Joker
+  assert.equal(g.wild, 4);
+  assert.equal(restore(JSON.parse(JSON.stringify(g))).wild, 4);
+  assert.equal(newGame(g).wild, 4); // kept for the next game, like the dice count
+  assert.equal(setWild(newGame(g), 0).wild, 0);
+  assert.equal(restore({ wild: '4' }).wild, 0);
+  assert.equal(restore({ started: true, count: 3 }).wild, 0); // a save from before wild numbers
+  assert.equal(restore({ joker: 4 }).wild, 4); // version 1.13 called it the Joker
 });

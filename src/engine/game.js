@@ -9,11 +9,11 @@ export const MIN_MAX_DICE = 1;
 export const MAX_MAX_DICE = 10;
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-// The Joker: the number (1 to 6) that is wild for the whole game, or 0 for no Joker.
-const cleanJoker = (n) => (Number.isInteger(n) && n >= 1 && n <= 6 ? n : 0);
+// The number (1 to 6) that is wild for the whole game, or 0 for none.
+const cleanWild = (n) => (Number.isInteger(n) && n >= 1 && n <= 6 ? n : 0);
 const face = (rng) => 1 + Math.floor(rng() * 6);
 
-export function createGame({ maxDice = DEFAULT_DICE, count = maxDice, joker = 0, rng = Math.random } = {}) {
+export function createGame({ maxDice = DEFAULT_DICE, count = maxDice, wild = 0, rng = Math.random } = {}) {
   const max = clamp(Math.round(maxDice), MIN_MAX_DICE, MAX_MAX_DICE);
   const n = clamp(Math.round(count), 1, max);
   return {
@@ -24,7 +24,7 @@ export function createGame({ maxDice = DEFAULT_DICE, count = maxDice, joker = 0,
     rolls: 0, // rolls since the game started
     covered: false,
     lost: 0, // dice lost to challenges
-    joker: cleanJoker(joker),
+    wild: cleanWild(wild),
   };
 }
 
@@ -53,8 +53,8 @@ export function setMaxDice(g, maxDice) {
   return { ...g, maxDice: max, count, values: g.values.slice(0, count) };
 }
 
-// Pick the Joker's number, or 0 for none. Only before the game starts: it stays wild until the game is over.
-export const setJoker = (g, n) => (g.started ? g : { ...g, joker: cleanJoker(n) });
+// Pick the wild number, or 0 for none. Only before the game starts: it stays wild until the game is over.
+export const setWild = (g, n) => (g.started ? g : { ...g, wild: cleanWild(n) });
 
 export function startGame(g) {
   if (g.started) return g;
@@ -91,15 +91,15 @@ export function undoLoseChallenge(g, rng = Math.random) {
   return { ...g, count: g.count + 1, values: [...g.values, face(rng)], lost: g.lost - 1 };
 }
 
-// Back to the start, keeping the Max dice setting and the Joker. Everyone starts with the max.
+// Back to the start, keeping the Max dice setting and the wild number. Everyone starts with the max.
 export function newGame(g, rng = Math.random) {
-  return createGame({ maxDice: g.maxDice, count: g.maxDice, joker: g.joker, rng });
+  return createGame({ maxDice: g.maxDice, count: g.maxDice, wild: g.wild, rng });
 }
 
-// A saved game from storage, checked so a damaged save can't break the app.
+// A saved game from storage, checked so a damaged save can't break the app. Version 1.13 saved `wild` as `joker`.
 export function restore(saved, rng = Math.random) {
   if (!saved || typeof saved !== 'object') return null;
-  const g = createGame({ maxDice: saved.maxDice, count: Math.max(1, saved.count ?? 1), joker: saved.joker, rng });
+  const g = createGame({ maxDice: saved.maxDice, count: Math.max(1, saved.count ?? 1), wild: saved.wild ?? saved.joker, rng });
   const count = clamp(Math.round(saved.count ?? g.count), saved.started ? 0 : 1, g.maxDice);
   const values = Array.isArray(saved.values) ? saved.values : [];
   return {

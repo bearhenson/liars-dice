@@ -109,10 +109,8 @@ h1, h2, p { margin: 0; }
 .my-dice { display: flex; align-items: center; justify-content: center; gap: 10px; color: #d9d3f5; font-weight: 700; font-size: 1.05rem; min-height: 32px; }
 .my-dice b { color: #fff; font-size: 1.2rem; }
 .my-dice > span:not(.pips) { flex: none; }
-.pips { display: inline-flex; align-items: center; gap: 5px; min-width: 0; } /* lots of dice shrink to leave room for the Joker */
-.joker-badge { display: inline-flex; align-items: center; gap: 7px; padding: 3px 4px 3px 11px; border-radius: 12px; background: rgba(255,255,255,.12); }
-.joker-badge .swatch-die { width: 30px; padding: 4px; }
-.my-dice .joker-badge b { color: var(--sun); font-size: 1.05rem; }
+.pips { display: inline-flex; align-items: center; gap: 5px; min-width: 0; } /* lots of dice shrink to leave room for the wild number */
+.wild-badge { padding: 4px 10px; border-radius: 10px; background: var(--sun); color: var(--sun-ink); font-size: 1rem; font-weight: 900; }
 .mini {
   flex: 0 1 18px; width: 18px; aspect-ratio: 1; border-radius: 28%; background: var(--ivory);
   box-shadow: inset 0 -2px 0 rgba(0,0,0,.12), inset 0 0 0 1px rgba(255,255,255,.3), 0 1px 3px rgba(0,0,0,.3);
@@ -197,14 +195,14 @@ h1, h2, p { margin: 0; }
 .die3d .pip.off { visibility: hidden; }
 /* White pips on colored dice: crisp white with a thin dark ring so they pop. */
 .dice-table[data-pips="light"] .die3d .pip { background: #fff; box-shadow: inset 0 1px 2px rgba(0,0,0,.3), 0 0 0 1px rgba(0,0,0,.22); }
-/* A Joker: a gold die with stars for pips, and a gold glow on the felt, so it isn't only the color that tells you. */
-.die3d.joker { --body: var(--joker-body); --pip: var(--joker-pip); --edge: var(--joker-edge); }
-.dice-table .die3d.joker .face .pip, .swatch-die.joker i {
+/* A wild die: a gold die with stars for pips, and a gold glow on the felt, so it isn't only the color that tells you. */
+.die3d.wild { --body: var(--wild-body); --pip: var(--wild-pip); --edge: var(--wild-edge); }
+.dice-table .die3d.wild .face .pip, .swatch-die.wild i {
   width: 100%; height: 100%; border-radius: 0; box-shadow: none; background: var(--pip);
   clip-path: polygon(50% 0, 64% 33%, 100% 36%, 73% 60%, 81% 96%, 50% 77%, 19% 96%, 27% 60%, 0 36%, 36% 33%);
 }
-.swatch-die.joker { --b: var(--sun); --pip: var(--ink); flex: none; padding: 4.5px; }
-.dice-table .shadow.joker { background: var(--sun); box-shadow: 0 0 calc(var(--die) * .2) calc(var(--die) * .16) var(--sun); }
+.swatch-die.wild { --b: var(--sun); --pip: var(--ink); flex: none; padding: 4.5px; }
+.dice-table .shadow.wild { background: var(--sun); box-shadow: 0 0 calc(var(--die) * .2) calc(var(--die) * .16) var(--sun); }
 .dice-layer.in-cup { visibility: hidden; }
 
 /* ------------------------------------------------------------ the red party cup */
@@ -376,7 +374,7 @@ div.row-btn.seg-row { flex-wrap: wrap; padding-block: 10px; }
 #round-call small { display: inline-block; padding: 4px 14px; border-radius: 99px; background: var(--sun); color: var(--sun-ink); font-size: 1.1rem; font-weight: 900; }
 #round-call strong { display: block; margin: 10px 0 4px; font-size: clamp(2.6rem, 12.5vw, 6rem); font-weight: 900; line-height: 1.05; overflow-wrap: anywhere; }
 #round-call span { font-size: 1.4rem; font-weight: 700; color: #d9d4f4; }
-.call-joker { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 18px; font-size: 1.3rem; font-weight: 800; }
+.call-wild { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 18px; font-size: 1.3rem; font-weight: 800; }
 .calm #round-call > div, .calm #round-call.show > div { transform: none; transition: none; animation: none; }
 
 /* Someone won: little dice rain down over everything. Taps go straight through them. */
@@ -463,8 +461,8 @@ div.row-btn.colors { display: block; padding: 10px 6px 8px; }
 .my-photo { display: block; height: 96px; margin-top: 10px; border-radius: 12px; }
 .colors small:empty { display: none; }
 
-/* The Joker, before the game. */
-.joker-pick button:first-child { grid-column: 1 / -1; font-weight: 800; }
+/* The wild number, before the game. */
+.wild-pick button:first-child { grid-column: 1 / -1; font-weight: 800; }
 
 /* ------------------------------------------------------------ stickers on the cup (Settings) */
 .sheet-top { position: relative; display: grid; place-items: center; min-height: 44px; margin-bottom: 8px; }
