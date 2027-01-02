@@ -2,6 +2,11 @@
 
 Changes players can see, newest first, in the [Keep a Changelog](https://keepachangelog.com) style. The version names match `docs/ROADMAP.md`. When you ship a change players will notice, add it under a new version with the date.
 
+## 1.12: Bigger text (2027-01-02)
+
+### Added
+- Text size, at the top of Settings: Normal, Large or Largest. It makes the words, numbers and names bigger on every screen, and your phone remembers it. On small phones the dice table gets a little shorter to make room.
+
 ## 1.11: The loser starts (2027-01-01)
 
 ### Changed
