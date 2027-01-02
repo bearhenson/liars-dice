@@ -19,6 +19,14 @@ test('the keyboard focus ring shows up on paper and on the night sky', () => {
   assert.ok(contrast(color('sun'), color('night-1')) >= 3);
 });
 
+test('every letter grows with Settings > Text size', () => {
+  const sizes = [...css.matchAll(/(?:font-size|font):\s*([^;]+);/g)].map((m) => m[1]);
+  assert.ok(sizes.length > 50);
+  for (const s of sizes) assert.ok(!/\d+px/.test(s) || /rem|var\(--w\)/.test(s), `"${s}" is a fixed size; use rem`);
+  const grow = ['large', 'largest'].map((v) => Number(css.match(new RegExp(`data-text="${v}"\\] \\{ font-size: (\\d+)%`))[1]));
+  assert.ok(grow[0] > 100 && grow[1] > grow[0]);
+});
+
 test('every script the game uses is saved for playing offline', () => {
   const sw = read('sw.js');
   for (const dir of ['src/ui', 'src/engine']) {

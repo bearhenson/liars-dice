@@ -57,6 +57,9 @@
 ## ✅ Version 1.11: The loser starts (done)
 - Whoever loses a round starts the next one, or the next player clockwise if they're out
 
+## ✅ Version 1.12: Bigger text (done)
+- A Text size setting: Normal, Large or Largest
+
 ## ✅ Version 1.13: The Joker (done)
 - Pick a number before the game that's wild until the game is over; your Jokers turn gold, with stars
 

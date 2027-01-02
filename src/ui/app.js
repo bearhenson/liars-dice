@@ -36,7 +36,7 @@ const load = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch 
 const save = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch { /* ignore */ } };
 
 const savedSettings = load(SETTINGS_KEY);
-const settings = { muted: false, calm: false, autoCover: true, maxDice: DEFAULT_DICE, diceColor: 'white', cupColor: 'red', shake: 'off', players: DEFAULT_PLAYERS, names: [], ...savedSettings };
+const settings = { muted: false, calm: false, textSize: 'normal', autoCover: true, maxDice: DEFAULT_DICE, diceColor: 'white', cupColor: 'red', shake: 'off', players: DEFAULT_PLAYERS, names: [], ...savedSettings };
 // Cover after every roll used to start off, and got saved that way along with everything else.
 // Turn it on once for phones that played before; after that, whatever you pick is kept.
 if (savedSettings && !savedSettings.coverOn) settings.autoCover = true;
@@ -52,6 +52,11 @@ applyColors();
 setMuted(settings.muted);
 const applyMotion = () => document.documentElement.classList.toggle('calm', !!settings.calm);
 applyMotion();
+// Bigger text: every size in styles.css is in rem, so this grows all of it.
+const TEXT_SIZES = { normal: 'Normal', large: 'Large', largest: 'Largest' };
+if (!TEXT_SIZES[settings.textSize]) settings.textSize = 'normal';
+const applyTextSize = () => { document.documentElement.dataset.text = settings.textSize; };
+applyTextSize();
 const buzz = (pattern) => { try { navigator.vibrate?.(pattern); } catch { /* ignore */ } };
 
 // Stickers on your cup, kept apart from the settings because pictures are big.
@@ -307,7 +312,7 @@ function strip() {
   const over = isOver(tbl);
   return `<button class="strip" data-action="opentable" aria-label="Open the table">
     ${over ? `<span class="tag">Game over</span><span class="what"><b>${winner(tbl) === 0 ? 'You win!' : `${name(winner(tbl))} wins!`}</b></span>`
-      : `<span class="tag">Round ${round(tbl)}</span><span class="what"><b>${inPlay(tbl)}</b> dice in play <span class="dim">· ${tbl.players} players</span></span>`}
+      : `<span class="tag">Round ${round(tbl)}</span><span class="what"><b>${inPlay(tbl)}</b> dice <span>in play</span> <span class="dim">· ${tbl.players} players</span></span>`}
     <span class="chev" aria-hidden="true">›</span></button>`;
 }
 
@@ -486,6 +491,13 @@ function drawLayer() {
     <div class="sheet${layer.querySelector('.sheet') ? '' : ' enter'}" role="dialog" aria-modal="true" aria-label="Settings" tabindex="-1">
       <div class="grabber"></div>
       <h2>Settings</h2>
+      <div class="row-btn seg-row text-size">
+        <span>🔎 Text size</span>
+        <span class="seg" role="radiogroup" aria-label="Text size">
+          ${Object.entries(TEXT_SIZES).map(([v, l]) =>
+            `<button role="radio" aria-checked="${settings.textSize === v}" data-action="textsize" data-v="${v}">${l}</button>`).join('')}
+        </span>
+      </div>
       <div class="cols"><div>
       <div class="row-btn colors">
         <span>🎲 Dice color</span>
@@ -725,6 +737,7 @@ const actions = {
     }
     apply();
   },
+  textsize: (el) => { settings.textSize = el.dataset.v; saveSettings(); applyTextSize(); playTap(); table.layout(); renderMenu(); },
   autocover: () => { settings.autoCover = !settings.autoCover; saveSettings(); playTap(); renderMenu(); },
   mute: () => { settings.muted = !settings.muted; setMuted(settings.muted); saveSettings(); playTap(); renderMenu(); },
   calm: () => { settings.calm = !settings.calm; saveSettings(); applyMotion(); playTap(); renderMenu(); },
@@ -1078,11 +1091,12 @@ function mountStickerBox() {
   frame.className = 'sticker-frame';
   frame.title = 'Stickers';
   const font = getComputedStyle(document.body).fontFamily.replace(/"/g, "'");
+  const textPx = parseFloat(getComputedStyle(document.documentElement).fontSize);
   frame.srcdoc = `<!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>
     html,body{margin:0;background:transparent;overflow:hidden}
     div{box-sizing:border-box;height:54px;display:grid;place-items:center;overflow:hidden;white-space:nowrap;cursor:pointer;caret-color:transparent;
       font-family:${font};font-size:16px;font-weight:800;color:#26223f;background:#fff;border-radius:14px;border:1.5px solid #ebe3d0}
-    div:empty::before{content:'✨ Stickers';font-size:clamp(13px,15.5vw,16px);pointer-events:none}
+    div:empty::before{content:'✨ Stickers';font-size:clamp(13px,15.5vw,${textPx}px);pointer-events:none}
     div:focus{outline:none;border:3px solid #26223f}
     img{max-height:40px}
   </style></head><body><div contenteditable="true" role="textbox" aria-label="Stickers. Add one from the keyboard" autocorrect="off" spellcheck="false"></div></body></html>`;

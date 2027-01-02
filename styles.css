@@ -31,6 +31,10 @@
   -webkit-font-smoothing: antialiased;
 }
 
+/* Settings > Text size. Sizes below are in rem, so they all follow these. */
+:root[data-text="large"] { font-size: 120%; }
+:root[data-text="largest"] { font-size: 140%; }
+
 * { box-sizing: border-box; }
 html, body { margin: 0; min-height: 100%; }
 /* The night-sky background is painted once on a fixed layer behind everything. */
@@ -506,7 +510,7 @@ div.row-btn.colors { display: block; padding: 10px 6px 8px; }
 .emoji-picker .sheet-heading h2 { font-size: 1.3rem; margin: 0; }
 .emoji-search {
   width: 100%; min-height: 44px; flex: 0 0 auto; border: 1px solid var(--line); border-radius: 12px;
-  background: #fff; padding: 8px 12px; color: var(--ink); font: inherit; font-size: 16px;
+  background: #fff; padding: 8px 12px; color: var(--ink); font: inherit; font-size: max(1rem, 16px);
 }
 .emoji-groups { display: flex; flex: 0 0 auto; gap: 6px; overflow-x: auto; padding: 2px; }
 .emoji-groups button {
@@ -726,3 +730,51 @@ div.row-btn.colors { display: block; padding: 10px 6px 8px; }
   .seat .person { display: none; }
   .seat.me .count { box-shadow: 0 0 0 3px var(--you); }
 }
+
+/* ------------------------------------------------------------ bigger text (Settings > Text size) */
+/* Everything already grows with the letters. These make room for it where space is tight. */
+:root:not([data-text="normal"]) {
+  .pair { grid-template-columns: repeat(auto-fit, minmax(min(100%, 142px), 1fr)); } /* the buttons stay the same size, so they still fit side by side */
+  .tview .top { justify-content: space-between; }
+  .tview .pill { position: static; }
+  .ring { margin-top: 1.2rem; }
+  .hub { padding: 0; }
+  .ring:not(.many) .starts { top: -.95rem; right: auto; left: 50%; transform: translateX(-50%); } /* above the count, not over it */
+  .text-size .seg { max-width: 100%; }
+  .text-size .seg button { padding: 0 clamp(4px, 2.6vw, 10px); }
+}
+@media (orientation: portrait), (max-width: 639px) {
+  :root[data-text="large"] { .table-wrap { --others: 18.8rem; } .setting-up .table-wrap { --others: 21.5rem; } }
+  :root[data-text="largest"] { .table-wrap { --others: 17.2rem; } .setting-up .table-wrap { --others: 19rem; } }
+}
+@media (max-width: 699px) {
+  :root:not([data-text="normal"]) .hub em { display: none; }
+  :root[data-text="largest"] .hub :is(small, span) { font-size: .8rem; }
+  :root:not([data-text="normal"]) .tview.editing .hub :is(small, span) { font-size: .7rem; }
+  /* 8 to 10 players on a phone: there's only room to grow a little. */
+  :root:not([data-text="normal"]) .ring.many .who { font-size: min(.72rem, calc(var(--w) / (var(--len, 8) * .62))); }
+  :root:not([data-text="normal"]) .ring.many .starts { font-size: .58rem; }
+}
+@media (max-width: 360px) {
+  :root[data-text="large"] .hub :is(small, span) { font-size: .8rem; }
+  :root[data-text="largest"] .hub :is(small, span) { font-size: .7rem; }
+  :root:not([data-text="normal"]) .ring:not(.many) .who { font-size: min(.85rem, calc(var(--w) / (var(--len, 8) * .7))); }
+  :root[data-text="largest"] .text-size .seg button { min-width: 0; font-size: .9rem; }
+}
+@media (max-height: 600px) and (orientation: portrait) {
+  :root:not([data-text="normal"]) .setup .note { display: none; } /* so Start stays in view */
+}
+@media (orientation: landscape) and (min-width: 560px) and (max-height: 520px) {
+  :root:not([data-text="normal"]) .ring { height: calc(100dvh - 16px - 1.2rem - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
+}
+@media (min-width: 361px) {
+  :root:not([data-text="normal"]) .ring:not(.many) .seat { --w: 96px; }
+  :root:not([data-text="normal"]) .ring:not(.many) .seat .who { font-size: min(.85rem, calc(var(--w) / (var(--len, 8) * .68))); }
+}
+@media (min-width: 700px) and (min-height: 900px) {
+  :root:not([data-text="normal"]) .ring:not(.many) .seat { --w: 150px; }
+  :root:not([data-text="normal"]) .ring:not(.many) .seat .who { font-size: min(1.15rem, calc(var(--w) / (var(--len, 8) * .68))); }
+}
+/* The label goes above the name, so the whole name fits in the box. */
+:root[data-text="largest"] .name-row { flex-wrap: wrap; row-gap: 4px; }
+:root[data-text="largest"] .name-row span { flex-basis: 100%; }

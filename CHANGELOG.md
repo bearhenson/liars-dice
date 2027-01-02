@@ -8,6 +8,11 @@ Changes players can see, newest first, in the [Keep a Changelog](https://keepach
 - Play with a Joker: before the game, open Joker under Start game and pick a number from 1 to 6. It's wild until the game is over. Everyone picks the same one on their own phone.
 - Your Jokers turn gold, with stars for pips, when the dice land and whenever you peek. The Joker's number shows above your dice all game, and at the start of each round.
 
+## 1.12: Bigger text (2027-01-02)
+
+### Added
+- Text size, at the top of Settings: Normal, Large or Largest. It makes the words, numbers and names bigger on every screen, and your phone remembers it. On small phones the dice table gets a little shorter to make room.
+
 ## 1.11: The loser starts (2027-01-01)
 
 ### Changed
